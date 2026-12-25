@@ -20,7 +20,7 @@ for the actor's mouth, the music disappears, and nobody can tell you whether the
 output is usable without watching all of it. dubforge is built around those three.
 
 ```bash
-pip install "dubforge @ git+https://github.com/chaudharyvivek1/dubforge.git"
+pip install dubforge
 dubforge demo
 ```
 
@@ -81,11 +81,11 @@ video ──► probe ──► separate stems ──► transcribe ──► tr
 ## Install
 
 ```bash
-# straight from the repo, one line
-pip install "dubforge @ git+https://github.com/chaudharyvivek1/dubforge.git"
+# from PyPI
+pip install dubforge
 
 # with the MCP server, and the free local engines
-pip install "dubforge[mcp,local,sep] @ git+https://github.com/chaudharyvivek1/dubforge.git"
+pip install "dubforge[mcp,local,sep]"
 
 # development
 git clone https://github.com/chaudharyvivek1/dubforge.git
