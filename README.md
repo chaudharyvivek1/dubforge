@@ -2,6 +2,8 @@
 
 # dubforge
 
+**Docs site:** <https://chaudharyvivek1.github.io/dubforge/> — every markdown file in this repository, rendered as a website (`docs/`).
+
 [![ci](https://github.com/chaudharyvivek1/dubforge/actions/workflows/ci.yml/badge.svg)](https://github.com/chaudharyvivek1/dubforge/actions/workflows/ci.yml)
 [![tests](https://img.shields.io/badge/tests-683%20passing-brightgreen)](https://github.com/chaudharyvivek1/dubforge/blob/main/tests)
 [![python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-blue)](https://github.com/chaudharyvivek1/dubforge/blob/main/pyproject.toml)

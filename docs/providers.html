@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Providers · dubforge</title>
+<meta name="description" content="Dub any video into any language — several AI providers in one pipeline that is held to the clock: one MCP server, one agent skill, swappable recognisers, translators, voices, separators and lip sync, and a QC report." />
+<link rel="stylesheet" href="site/site.css" />
+<script>try{var t=localStorage.getItem('docs-theme');document.documentElement.dataset.theme=(t==='light'||(!t&&matchMedia('(prefers-color-scheme: light)').matches))?'light':'dark';}catch(e){}</script>
+</head>
+<body data-page="providers">
+<header class="top">
+  <a class="brand" href="index.html"><span class="dot"></span>dubforge</a>
+  <span class="tagline">Any video, any language, in a voice that keeps its place in the timeline.</span>
+  <input id="q" type="search" placeholder="Filter pages…" aria-label="Filter pages" />
+  <a class="gh" href="https://github.com/chaudharyvivek1/dubforge" target="_blank" rel="noreferrer">GitHub ↗</a>
+  <button id="theme" type="button" aria-label="Toggle light and dark theme">◐</button>
+</header>
+<div class="layout">
+  <nav class="side" id="side"><div class="group" data-group="Home">
+  <p class="group-title">Home</p>
+  <ul><li><a href="docs-index.html" data-slug="docs-index">All pages</a></li><li><a href="index.html" data-slug="index">dubforge</a></li></ul>
+</div>
+<div class="group" data-group="docs">
+  <p class="group-title">Docs</p>
+  <ul><li><a href="architecture.html" data-slug="architecture">Architecture</a></li><li><a href="assessment.html" data-slug="assessment">Assessment: architecture, features and roadmap</a></li><li><a href="calibration.html" data-slug="calibration">Speech-rate calibration</a></li><li><a href="cli.html" data-slug="cli">CLI reference</a></li><li><a href="configuration.html" data-slug="configuration">Configuration reference</a></li><li><a href="cost.html" data-slug="cost">Cost</a></li><li><a href="languages.html" data-slug="languages">Languages</a></li><li><a href="mcp-tools.html" data-slug="mcp-tools">MCP tool reference</a></li><li><a href="platforms.html" data-slug="platforms">Platforms</a></li><li><a href="providers.html" data-slug="providers">Providers</a></li><li><a href="qc-inventory.html" data-slug="qc-inventory">QC check inventory</a></li><li><a href="quality.html" data-slug="quality">Quality</a></li><li><a href="release-0-2-0.html" data-slug="release-0-2-0">0.2.0 release checklist</a></li><li><a href="release-0-2-1.html" data-slug="release-0-2-1">0.2.1 release checklist</a></li><li><a href="release-0-3-0.html" data-slug="release-0-3-0">0.3.0 release checklist</a></li><li><a href="release-0-4-0.html" data-slug="release-0-4-0">0.4.0 release checklist</a></li><li><a href="release-0-5-0.html" data-slug="release-0-5-0">0.5.0 release checklist</a></li><li><a href="release-0-6-0.html" data-slug="release-0-6-0">0.6.0 release checklist</a></li><li><a href="release-0-7-0.html" data-slug="release-0-7-0">0.7.0 release checklist</a></li><li><a href="release-0-8-0.html" data-slug="release-0-8-0">0.8.0 release checklist</a></li><li><a href="release-0-9-0.html" data-slug="release-0-9-0">0.9.0 release checklist</a></li><li><a href="release-0-9-1.html" data-slug="release-0-9-1">0.9.1 release checklist</a></li><li><a href="release-0-9-2.html" data-slug="release-0-9-2">0.9.2 release checklist</a></li><li><a href="school.html" data-slug="school">Running it in a school</a></li><li><a href="security.html" data-slug="security">Security, consent and data</a></li><li><a href="verification.html" data-slug="verification">Live verification: the procedure, the record, and what it is worth</a></li></ul>
+</div></nav>
+  <main class="content">
+    <p class="crumbs"><a href="index.html">dubforge</a> / docs</p>
+<article class="md"><h1>Providers</h1>
+<p>Every stage is an adapter with a declared spec. <code>dubforge providers</code> prints this
+table live, including whether each one is ready on <em>this</em> machine and exactly what is
+missing.</p>
+<p>Two flags mean something specific:</p>
+<ul>
+<li><strong>ready</strong> — the environment variable, package or binary is present.</li>
+<li><strong>verified</strong> — the adapter has been exercised against the live API in this
+release. Everything network-facing is currently <strong>unverified</strong>: the request shapes
+follow each vendor&#39;s published docs, but treat the first output as a test, not a
+delivery. The offline adapters and the ffmpeg paths are verified.</li>
+</ul>
+<h2>Speech recognition (<code>--asr</code>)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>name</th>
+<th>env</th>
+<th>languages</th>
+<th>diarisation</th>
+<th>notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>faster_whisper</code></td>
+<td>— (pip)</td>
+<td>99</td>
+<td>no</td>
+<td>Local, free, CPU. Model downloads on first use. One speaker per run.</td>
+</tr>
+<tr>
+<td><code>deepgram</code></td>
+<td><code>DEEPGRAM_API_KEY</code></td>
+<td>30+</td>
+<td><strong>yes</strong></td>
+<td>Nova-3. Best word timings and speaker labels; the default for drama and interviews.</td>
+</tr>
+<tr>
+<td><code>elevenlabs</code></td>
+<td><code>ELEVENLABS_API_KEY</code></td>
+<td>90+</td>
+<td><strong>yes</strong></td>
+<td>Scribe v2. Strong on accents and names; flags laughter and music, which helps QC.</td>
+</tr>
+<tr>
+<td><code>groq</code></td>
+<td><code>GROQ_API_KEY</code></td>
+<td>99</td>
+<td>no</td>
+<td>Whisper large-v3-turbo at very high speed. Cheapest per minute by a wide margin.</td>
+</tr>
+<tr>
+<td><code>openai</code></td>
+<td><code>OPENAI_API_KEY</code></td>
+<td>99</td>
+<td>no</td>
+<td>Whisper-1 or <code>gpt-4o-transcribe</code>. Simple, no speaker labels.</td>
+</tr>
+<tr>
+<td><code>transcript</code></td>
+<td>—</td>
+<td>—</td>
+<td>as supplied</td>
+<td>Reuse a <code>transcript.dub.json</code> or an <code>.srt</code> with <code>--transcript</code>. Free, instant, and the right choice when a human already wrote the transcript.</td>
+</tr>
+<tr>
+<td><code>stub</code></td>
+<td>—</td>
+<td>—</td>
+<td>script labels</td>
+<td>Offline test double. Needs <code>--script</code>; timings come from silence detection.</td>
+</tr>
+</tbody></table></div>
+<p>Choosing: <strong>Deepgram</strong> when speakers matter, <strong>Groq</strong> when budget matters,
+<strong>faster_whisper</strong> when the machine must not talk to the internet, <strong>transcript</strong> when
+you already have the words.</p>
+<h2>Translation (<code>--translator</code>)</h2>
+<p>All LLM adapters share one prompt (<code>providers/translate.py:SYSTEM</code> + <code>RULES</code>): say
+what the line means, fit the time, stay in character, speak rather than write, keep
+names and numbers, preserve placeholders, output JSON only.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>name</th>
+<th>env</th>
+<th>notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>openai</code></td>
+<td><code>OPENAI_API_KEY</code></td>
+<td>Best general instruction-following on the length constraint. <code>--translate-model</code> to pin.</td>
+</tr>
+<tr>
+<td><code>gemini</code></td>
+<td><code>GEMINI_API_KEY</code> or <code>GOOGLE_API_KEY</code></td>
+<td>Good on Indic languages, long context, cheap.</td>
+</tr>
+<tr>
+<td><code>sarvam</code></td>
+<td><code>SARVAM_API_KEY</code></td>
+<td>Mayura. Purpose-built for 11 Indian languages. <strong>Cannot shorten on request</strong> — the rewrite loop records a warning and atempo handles timing.</td>
+</tr>
+<tr>
+<td><code>deepl</code></td>
+<td><code>DEEPL_API_KEY</code></td>
+<td>Excellent European pairs, cheapest per character. No duration control, no Indic beyond a few.</td>
+</tr>
+<tr>
+<td><code>ollama</code></td>
+<td>— (local server)</td>
+<td>Anything you have pulled. Free, private, offline. Readiness actually probes the server.</td>
+</tr>
+<tr>
+<td><code>stub</code></td>
+<td>—</td>
+<td>Identity. QC fails the run on purpose.</td>
+</tr>
+</tbody></table></div>
+<p><strong>The rewrite loop only works with an LLM.</strong> That is not a small detail: if your
+translator cannot shorten a line, every over-long line ends up compressed by atempo
+instead, and you hear it. Use <code>sarvam</code> or <code>deepl</code> for the first pass and
+<code>--translator openai</code> when you need the timing pass.</p>
+<h2>Voice (<code>--tts</code>)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>name</th>
+<th>env</th>
+<th>cloning</th>
+<th>Indic</th>
+<th>notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>elevenlabs</code></td>
+<td><code>ELEVENLABS_API_KEY</code></td>
+<td><strong>yes</strong></td>
+<td>yes</td>
+<td>The reference for identity and emotion. <code>eleven_multilingual_v2</code> ~$0.08/1k chars.</td>
+</tr>
+<tr>
+<td><code>sarvam</code></td>
+<td><code>SARVAM_API_KEY</code></td>
+<td>no</td>
+<td><strong>best</strong></td>
+<td>Bulbul v2. Handles Devanagari, Tamil, Telugu, Bengali script correctly. Speakers: <code>anushka</code>, <code>abhilash</code>, <code>manisha</code>, <code>vidya</code>, <code>arya</code>, <code>karun</code>, <code>hitesh</code>.</td>
+</tr>
+<tr>
+<td><code>openai</code></td>
+<td><code>OPENAI_API_KEY</code></td>
+<td>no</td>
+<td>good</td>
+<td><code>gpt-4o-mini-tts</code> accepts an <code>instructions</code> field, which is where <code>--style</code> goes.</td>
+</tr>
+<tr>
+<td><code>google</code></td>
+<td><code>GOOGLE_API_KEY</code></td>
+<td>no</td>
+<td>good</td>
+<td>Pass a full voice name in <code>--voice-pool</code>, e.g. <code>hi-IN-Neural2-A</code>.</td>
+</tr>
+<tr>
+<td><code>edge_tts</code></td>
+<td>— (pip)</td>
+<td>no</td>
+<td>good</td>
+<td>Free Microsoft neural voices, 100+ locales. Unofficial endpoint: no SLA, check the terms.</td>
+</tr>
+<tr>
+<td><code>stub</code></td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>A tone. Right length, right place, no words.</td>
+</tr>
+</tbody></table></div>
+<p>Voices are assigned per speaker in the order you give them:
+<code>--voice-pool anushka,abhilash</code>, or explicitly with
+<code>--voice-map SPEAKER_00=anushka,SPEAKER_01=abhilash</code>.</p>
+<h2>Separation (<code>--separator</code>)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>name</th>
+<th>needs</th>
+<th>notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>demucs</code></td>
+<td><code>pip install demucs</code></td>
+<td><code>htdemucs</code> two-stem. Convincing removal, needs disk for weights and CPU time.</td>
+</tr>
+<tr>
+<td><code>ffmpeg_center</code></td>
+<td>nothing</td>
+<td>Mid/side. Instant. Keeps a stereo bed and most of the dialogue is gone — but some bleeds through, and mono sources cannot be split at all (returns no bed, with a warning).</td>
+</tr>
+<tr>
+<td><code>none</code></td>
+<td>nothing</td>
+<td>The original audio becomes the bed, dialogue included. Only right for clean narration.</td>
+</tr>
+</tbody></table></div>
+<h2>Lip sync (<code>--lipsync</code>)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>name</th>
+<th>env</th>
+<th>notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>none</code></td>
+<td>—</td>
+<td>Default. The picture is untouched.</td>
+</tr>
+<tr>
+<td><code>synclabs</code></td>
+<td><code>SYNCLABS_API_KEY</code></td>
+<td>Sync-2. Needs public HTTP(S) URLs for both inputs; dubforge will not upload your footage for you. Quote-based pricing.</td>
+</tr>
+</tbody></table></div>
+<h2>Health, failure classification and fallback (0.2.0)</h2>
+<p>Every HTTP failure is classified once, in <code>providers/http.py</code>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>status</th>
+<th>kind</th>
+<th>retryable</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>400 / 422</td>
+<td><code>bad_request</code></td>
+<td>no</td>
+</tr>
+<tr>
+<td>401 / 403</td>
+<td><code>auth</code></td>
+<td>no</td>
+</tr>
+<tr>
+<td>404</td>
+<td><code>not_found</code></td>
+<td>no</td>
+</tr>
+<tr>
+<td>429</td>
+<td><code>rate_limit</code></td>
+<td>yes, honouring <code>Retry-After</code></td>
+</tr>
+<tr>
+<td>5xx</td>
+<td><code>server</code> / <code>timeout</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td>connection error</td>
+<td><code>network</code></td>
+<td>yes</td>
+</tr>
+</tbody></table></div>
+<p><code>ProviderError</code> carries that <code>kind</code>, the status and a <code>retryable</code> flag, so a caller can
+decide without parsing prose. <code>Provider.health(live=False)</code> reports readiness only and
+never touches the network; <code>live=True</code> makes one cheap authenticated call where an adapter
+has a free endpoint — OpenAI, ElevenLabs, Groq, Deepgram, DeepL, Ollama and edge-tts do;
+the others say &quot;no cheap probe&quot; rather than pretending.</p>
+<p><code>--fallback</code> (or <code>DUBFORGE_FALLBACK=1</code>) walks <code>registry.resolve_chain(kind)</code> when a stage
+fails. It is <strong>off by default</strong>, every switch is announced in the run&#39;s warnings
+(&quot;different quality and cost&quot;), voices are re-mapped when the voice provider changes, and
+a transcript produced by a fallback provider is not cached under the requested one&#39;s key.
+<code>providers_used</code> in the job document, the manifest and <code>report.md</code> records what actually
+ran.</p>
+<h2>Live verification: the process, not just a flag</h2>
+<p><code>verified: false</code> is honest but it is not a procedure. <code>scripts/verify_providers.py</code> is:</p>
+<pre><code class="language-bash">python scripts/verify_providers.py --dry-run              # what would be called, and why not
+python scripts/verify_providers.py --only tts --provider elevenlabs
+python scripts/verify_providers.py --write                # record the result
+</code></pre>
+<p>For every adapter with a key it makes the smallest real request that proves something —
+two seconds of audio through recognition, one sentence through translation, one short phrase
+through synthesis — then checks the <em>shape</em> of the answer (segments present, text changed,
+audio longer than 50 ms). A key is never printed or stored; only the variable&#39;s name appears.
+Results go to <code>docs/verification.json</code> with the date, the DubForge version and the adapter&#39;s
+API docs link.</p>
+<p>Rules this enforces:</p>
+<ul>
+<li><strong>it never runs in CI</strong> — it spends money and needs live keys, so CI checks the code and
+this checks the world;</li>
+<li><strong>a missing key is <code>skipped</code>, not <code>failed</code></strong> — an unverified adapter is a fact, not an error;</li>
+<li><strong><code>verified: true</code> requires a row that says <code>ok</code></strong> — and a test fails if an adapter is
+marked verified while the record says otherwise.</li>
+</ul>
+<h2>Writing a provider</h2>
+<pre><code class="language-python">from dubforge.providers.base import Spec, TTSProvider, SynthResult
+
+class MyTTS(TTSProvider):
+    spec = Spec(
+        name=&quot;mine&quot;, kind=&quot;tts&quot;, title=&quot;My voice engine&quot;,
+        env=(&quot;MYTTS_API_KEY&quot;,),
+        capabilities=(&quot;style&quot;,),
+        languages=&quot;en, hi&quot;,
+        verified=False,
+        quality=&quot;Fast and cheap; flat prosody on long sentences.&quot;,
+        docs=&quot;https://example.com/docs&quot;,
+    )
+
+    def voices(self, language=&quot;&quot;):
+        return []
+
+    def synthesize(self, text, voice, out_path, style=None, emotion=None, sample_rate=48000):
+        # write a wav to out_path, return SynthResult(path=..., duration=...)
+        ...
+</code></pre>
+<p>Then one line in <code>providers/registry.py:REGISTRY[&quot;tts&quot;]</code>, optionally one in <code>AUTO</code>.
+The test suite will insist on a title and a quality note, and will check that no spec
+carries a secret.</p>
+<p>Rules that are not negotiable in an adapter:</p>
+<ul>
+<li>never log or return a key;</li>
+<li>raise <code>ProviderError</code> with a message a user can act on, never a bare traceback;</li>
+<li>retry 429/5xx, never retry a 400 (a bad request will stay bad);</li>
+<li>return a measured duration when you can, and <code>None</code> when you cannot;</li>
+<li><strong>a 200 with an empty body is a failure.</strong> The pipeline rejects a render shorter than
+0.02 s or under 128 bytes, so a provider that &quot;succeeds&quot; with nothing produces a
+named failure for that line instead of a silent gap in the dub;</li>
+<li><strong>async APIs must be callable from a running loop.</strong> The MCP server is async, so
+adapters that wrap a coroutine library (<code>edge_tts</code>) go through
+<code>run_coroutine()</code>, which starts a short-lived thread when a loop is already running.</li>
+</ul>
+<p>Adapter notes worth knowing before you debug:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Adapter</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>deepl</code></td>
+<td>Free keys end in <code>:fx</code> and only work on <code>api-free.deepl.com</code>; paid keys only on <code>api.deepl.com</code>. The adapter picks the host from the key — using the wrong one returns 403, which reads like a bad key.</td>
+</tr>
+<tr>
+<td><code>sarvam</code> (translate)</td>
+<td>Has no prompt control, so the glossary is enforced <strong>after</strong> translation: a source term that survived is replaced with the pinned rendering. The source text is never rewritten before it is sent.</td>
+</tr>
+<tr>
+<td><code>deepgram</code></td>
+<td>Query parameters are URL-encoded and the first audio stream is used explicitly (<code>-map 0:a:0</code>), never ffmpeg&#39;s &quot;best&quot; guess.</td>
+</tr>
+<tr>
+<td><code>edge_tts</code></td>
+<td>Free, keyless, unofficial. No SLA; check the terms before commercial use.</td>
+</tr>
+<tr>
+<td><code>synclabs</code></td>
+<td>Needs public HTTP(S) URLs for both inputs and does not upload for you. The job is polled for up to an hour.</td>
+</tr>
+</tbody></table></div>
+</article>
+    <footer class="foot">
+      <a href="https://github.com/chaudharyvivek1/dubforge/blob/main/docs/providers.md">Edit docs/providers.md on GitHub</a>
+      <span>·</span>
+      <a href="https://github.com/chaudharyvivek1/dubforge/tree/main/docs">All docs in the repository</a>
+    </footer>
+  </main>
+</div>
+<script src="site/site.js" defer></script>
+</body>
+</html>

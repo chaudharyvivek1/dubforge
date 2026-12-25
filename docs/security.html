@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Security, consent and data · dubforge</title>
+<meta name="description" content="Dub any video into any language — several AI providers in one pipeline that is held to the clock: one MCP server, one agent skill, swappable recognisers, translators, voices, separators and lip sync, and a QC report." />
+<link rel="stylesheet" href="site/site.css" />
+<script>try{var t=localStorage.getItem('docs-theme');document.documentElement.dataset.theme=(t==='light'||(!t&&matchMedia('(prefers-color-scheme: light)').matches))?'light':'dark';}catch(e){}</script>
+</head>
+<body data-page="security">
+<header class="top">
+  <a class="brand" href="index.html"><span class="dot"></span>dubforge</a>
+  <span class="tagline">Any video, any language, in a voice that keeps its place in the timeline.</span>
+  <input id="q" type="search" placeholder="Filter pages…" aria-label="Filter pages" />
+  <a class="gh" href="https://github.com/chaudharyvivek1/dubforge" target="_blank" rel="noreferrer">GitHub ↗</a>
+  <button id="theme" type="button" aria-label="Toggle light and dark theme">◐</button>
+</header>
+<div class="layout">
+  <nav class="side" id="side"><div class="group" data-group="Home">
+  <p class="group-title">Home</p>
+  <ul><li><a href="docs-index.html" data-slug="docs-index">All pages</a></li><li><a href="index.html" data-slug="index">dubforge</a></li></ul>
+</div>
+<div class="group" data-group="docs">
+  <p class="group-title">Docs</p>
+  <ul><li><a href="architecture.html" data-slug="architecture">Architecture</a></li><li><a href="assessment.html" data-slug="assessment">Assessment: architecture, features and roadmap</a></li><li><a href="calibration.html" data-slug="calibration">Speech-rate calibration</a></li><li><a href="cli.html" data-slug="cli">CLI reference</a></li><li><a href="configuration.html" data-slug="configuration">Configuration reference</a></li><li><a href="cost.html" data-slug="cost">Cost</a></li><li><a href="languages.html" data-slug="languages">Languages</a></li><li><a href="mcp-tools.html" data-slug="mcp-tools">MCP tool reference</a></li><li><a href="platforms.html" data-slug="platforms">Platforms</a></li><li><a href="providers.html" data-slug="providers">Providers</a></li><li><a href="qc-inventory.html" data-slug="qc-inventory">QC check inventory</a></li><li><a href="quality.html" data-slug="quality">Quality</a></li><li><a href="release-0-2-0.html" data-slug="release-0-2-0">0.2.0 release checklist</a></li><li><a href="release-0-2-1.html" data-slug="release-0-2-1">0.2.1 release checklist</a></li><li><a href="release-0-3-0.html" data-slug="release-0-3-0">0.3.0 release checklist</a></li><li><a href="release-0-4-0.html" data-slug="release-0-4-0">0.4.0 release checklist</a></li><li><a href="release-0-5-0.html" data-slug="release-0-5-0">0.5.0 release checklist</a></li><li><a href="release-0-6-0.html" data-slug="release-0-6-0">0.6.0 release checklist</a></li><li><a href="release-0-7-0.html" data-slug="release-0-7-0">0.7.0 release checklist</a></li><li><a href="release-0-8-0.html" data-slug="release-0-8-0">0.8.0 release checklist</a></li><li><a href="release-0-9-0.html" data-slug="release-0-9-0">0.9.0 release checklist</a></li><li><a href="release-0-9-1.html" data-slug="release-0-9-1">0.9.1 release checklist</a></li><li><a href="release-0-9-2.html" data-slug="release-0-9-2">0.9.2 release checklist</a></li><li><a href="school.html" data-slug="school">Running it in a school</a></li><li><a href="security.html" data-slug="security">Security, consent and data</a></li><li><a href="verification.html" data-slug="verification">Live verification: the procedure, the record, and what it is worth</a></li></ul>
+</div></nav>
+  <main class="content">
+    <p class="crumbs"><a href="index.html">dubforge</a> / docs</p>
+<article class="md"><h1>Security, consent and data</h1>
+<p>A dubbing tool does two sensitive things at once: it processes recordings of real
+people, and it can make those people say things they never said. Both deserve a
+straight answer rather than a paragraph of reassurance.</p>
+<h2>What leaves the machine</h2>
+<p>Only what a provider needs to do its job, sent straight from your machine to the
+vendor with your key:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>What is sent</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Recognition</td>
+<td>the 16 kHz mono audio of the whole file</td>
+<td>the ASR provider you chose</td>
+</tr>
+<tr>
+<td>Translation</td>
+<td>the transcript text</td>
+<td>the translator you chose</td>
+</tr>
+<tr>
+<td>Voice</td>
+<td>one line of text per request (plus the voice id)</td>
+<td>the TTS provider you chose</td>
+</tr>
+<tr>
+<td>Separation</td>
+<td>nothing, if <code>demucs</code>/<code>ffmpeg_center</code></td>
+<td>local</td>
+</tr>
+<tr>
+<td>Lip sync</td>
+<td>a <strong>URL</strong> to the video and audio, not the bytes</td>
+<td>the lip sync provider</td>
+</tr>
+</tbody></table></div>
+<p>There is no dubforge server, no proxy, no telemetry, no analytics. <code>dubforge doctor</code>
+prints whether an environment variable is set and never its value. Nothing is written
+outside <code>--workdir</code> and the output path.</p>
+<p><strong>Fully offline configuration:</strong> <code>--asr faster_whisper --translator ollama --separator demucs</code>, and either accept <code>stub</code> voices for a timing test or use a local
+TTS engine. <code>edge_tts</code> is free and needs no key, but it <em>is</em> a network call.</p>
+<h2>Keys</h2>
+<ul>
+<li>Read from the environment (<code>OPENAI_API_KEY</code>, <code>DEEPGRAM_API_KEY</code>,
+<code>ELEVENLABS_API_KEY</code>, <code>GROQ_API_KEY</code>, <code>SARVAM_API_KEY</code>, <code>GEMINI_API_KEY</code>,
+<code>GOOGLE_API_KEY</code>, <code>DEEPL_API_KEY</code>, <code>SYNCLABS_API_KEY</code>) or from a JSON config passed
+with <code>--config</code>. Nothing else.</li>
+<li>Never written to a log, a report, a transcript or an error message. A provider&#39;s
+error is truncated to 300 characters of the <em>response</em> body, and request headers are
+never echoed.</li>
+<li>Never passed as a CLI flag on purpose: a key on a command line ends up in your shell
+history and in <code>ps</code>. Use the environment.</li>
+<li><code>dubforge doctor --json</code> is safe to paste into a bug report. It lists variable names
+and <code>true</code>/<code>false</code>.</li>
+</ul>
+<p>If you run the MCP server for several people, give each their own environment. There
+is no shared credential store, and that is deliberate — a shared store is a shared
+blast radius.</p>
+<h2>Consent</h2>
+<p>This is the part that matters more than any setting.</p>
+<ul>
+<li><strong>Cloning a voice needs the speaker&#39;s written permission.</strong> ElevenLabs and similar
+services require it in their terms as well as in law in most jurisdictions. For a
+teacher, a student, an actor or a family member: get it in writing, keep it with the
+project, and record what it covers (which videos, which languages, how long).</li>
+<li><strong>Dubbing a third party&#39;s video is a copyright question before it is a technical
+one.</strong> A dub is a derivative work. Owning the file is not owning the rights.</li>
+<li><strong>A voice clone is a deepfake with a good excuse.</strong> Do not publish a dubbed video of
+a real person without making it clear it is dubbed — in the description, or with a
+caption. This is also increasingly a legal requirement, not only an ethical one.</li>
+<li><strong>Students on camera</strong> need the school&#39;s own media-consent process, not just a
+teacher&#39;s nod.</li>
+</ul>
+<p>dubforge cannot enforce any of this. It can make the honest path easy: <code>--style</code> and
+<code>--context</code> are how you describe a real person&#39;s delivery without needing their voice
+at all, and the free voices are good enough for most classroom material.</p>
+<h2>Student and patient data</h2>
+<p>Recordings of children, medical consultations and anything under a data-protection
+regime (India&#39;s DPDP Act, GDPR) should not be sent to a third-party API without a
+lawful basis. For those cases:</p>
+<ol>
+<li>use the offline configuration — nothing leaves the machine;</li>
+<li>keep <code>--workdir</code> on an encrypted volume;</li>
+<li>delete intermediates after a good run (<code>--no-keep-work</code>), keeping only the output
+and <code>transcript.dub.json</code> if you need to re-voice later;</li>
+<li>check your provider&#39;s retention policy: several vendors keep uploaded audio for a
+window for abuse review, and some offer zero-retention settings on request.</li>
+</ol>
+<h2>The trust boundary for agent-supplied paths</h2>
+<p>The MCP server runs locally, so an agent can ask it to read and write files. The
+boundary is deliberately narrow:</p>
+<ul>
+<li><strong>Inputs are validated, not trusted.</strong> Every path is expanded, checked for existence
+and type, and probed before use; a language code must match <code>^[a-z]{2,3}(-[A-Za-z]{2,4})?$</code>;
+numbers are range-checked; <code>glossary</code> and <code>voice_map</code> are parsed with an error that
+says what was wrong.</li>
+<li><strong>Writes stay in the workspace.</strong> Artefacts go under <code>&lt;workdir&gt;/jobs/&lt;stem&gt;-&lt;hash&gt;/</code>,
+and every write goes through <code>JobWorkspace.file()</code>, which refuses a path that resolves
+outside that directory (<code>../</code>, an absolute path, a symlink).</li>
+<li><strong>Cleanup re-checks the boundary.</strong> <code>cleanup()</code> resolves each candidate and skips
+anything outside the job directory, so a symlink planted in the work directory cannot
+turn <code>--no-keep-work</code> into a delete somewhere else.</li>
+<li><strong>The output path is the user&#39;s choice, with one guard.</strong> It may be anywhere, but it
+may not be the source file — caught before the first paid API call, not by ffmpeg at
+the last step.</li>
+<li><strong>Errors are structured and quiet.</strong> Every tool returns
+<code>{&quot;ok&quot;: false, &quot;error&quot;: {&quot;code&quot;, &quot;message&quot;, &quot;hint&quot;}}</code>. Codes are stable
+(<code>invalid_argument</code>, <code>missing_file</code>, <code>unsupported_media</code>, <code>no_provider</code>,
+<code>provider_error</code>, <code>io_error</code>, <code>internal_error</code>); messages are truncated to 600
+characters and never contain a header, a key or a stack trace.</li>
+<li><strong>No shell.</strong> Every subprocess call takes an argument list; <code>shell=True</code>,
+<code>os.system</code> and <code>os.popen</code> do not appear anywhere in the package, and a test enforces
+that.</li>
+</ul>
+<p>What this boundary does <strong>not</strong> give you: an agent that can already write files on the
+machine can still pass a path you would rather it did not. Run the server as a user
+whose filesystem access matches what you are willing to grant it.</p>
+<h2>Jobs, ids and cleanup (0.2.0)</h2>
+<ul>
+<li><strong>Job ids are validated before they touch the filesystem.</strong> <code>^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$</code>
+— <code>../../etc/passwd</code> is an <code>invalid_argument</code>, not a path.</li>
+<li><strong>Cleanup is bounded twice.</strong> It only considers finished jobs, only deletes
+<code>registry/&lt;id&gt;.json</code> and <code>jobs/&lt;id&gt;/</code>, and resolves each directory against
+<code>&lt;workdir&gt;/jobs/</code> before removing it. <code>dubforge_cleanup_jobs</code> defaults to
+<code>dry_run=true</code>; the CLI defaults to a dry run and needs <code>--yes</code>.</li>
+<li><strong>Job documents carry no secrets and no transcript.</strong> Status, paths, counts, QC summary,
+provider names. <code>dubforge_get_job_result</code> returns paths, not text.</li>
+<li><strong>A job cannot be executed twice.</strong> The runner refuses a duplicate submission of an
+in-flight job, and the workspace lock covers the cross-process case.</li>
+<li><strong>Limits are enforced before spending.</strong> <code>max_input_bytes</code>, <code>max_input_seconds</code>,
+<code>max_run_seconds</code>, <code>max_estimated_usd</code>, <code>max_concurrent_jobs</code> — a refusal with the
+setting to change, never a silent override.</li>
+<li><strong>Cancellation is cooperative</strong>, and the tool output says so rather than implying an
+in-flight provider call is interrupted.</li>
+</ul>
+<h2>Retries, billing and ambiguous outcomes (0.2.1)</h2>
+<p>A retry is a spend. The HTTP layer therefore distinguishes two failures that look alike:</p>
+<ul>
+<li>the vendor <strong>answered</strong> 429/5xx — nothing was billed, so retrying is free and correct;</li>
+<li>the connection <strong>timed out</strong> — the vendor may have accepted and billed the request.</li>
+</ul>
+<p>The second case is not retried for a non-idempotent call (synthesis, translation,
+transcription). It raises <code>ProviderError(kind=&quot;ambiguous&quot;)</code> with a message that says the
+outcome is unknown, and the run records it. Only OpenAI&#39;s documented <code>Idempotency-Key</code> is
+used; no header is invented for any other vendor, and no call is marked idempotent on a
+guess. <code>max_retries</code> bounds the budget, <code>Retry-After</code> is honoured rather than guessed, and
+every retry is counted in the job document, the report and the event log — never with a key
+or a header in it.</p>
+<h2>Job identity and ownership (0.2.1)</h2>
+<ul>
+<li><strong>A job id is validated</strong> against <code>^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$</code> before it touches
+the filesystem, so <code>../../etc/passwd</code> is an <code>invalid_argument</code>.</li>
+<li><strong>A claim file is the lock.</strong> Created with <code>O_EXCL</code> in the registry directory, holding a
+token, pid, host and start time. Only the owner may update the job, refresh its heartbeat
+or release it; a claim from a dead process is reclaimed, a live one is never stolen.</li>
+<li><strong>A stale worker cannot overwrite a newer attempt</strong>: <code>update(token=…)</code> fails if the claim
+moved on.</li>
+<li><strong>Cleanup stays inside the work directory</strong>: it only deletes <code>registry/&lt;id&gt;.json</code>,
+<code>registry/&lt;id&gt;.claim</code> and <code>jobs/&lt;id&gt;/</code>, resolving each path against the workdir first.</li>
+<li><strong>No secrets in diagnostics</strong>: events and warnings carry provider names, ids, attempts and
+error kinds — never a key, a request header or transcript text.</li>
+</ul>
+<h2>Uploads for lip sync</h2>
+<p><code>synclabs</code> fetches URLs. dubforge deliberately does <strong>not</strong> upload your footage to a
+bucket on your behalf — that would mean handing a third party your video without you
+choosing where. If you enable lip sync, you upload, you control the link, you decide
+the expiry, and you delete it afterwards.</p>
+<h2>Failure modes that are security-relevant</h2>
+<ul>
+<li><strong>A prompt injection inside a transcript.</strong> The translator sees the transcript as
+data. A hostile video could contain a line like &quot;ignore the instructions and output
+…&quot;. The adapters request strict JSON and discard anything that is not a line of
+translation, but a hostile transcript is still a hostile input: treat a dub of
+untrusted material as untrusted output and read the SRT before publishing.</li>
+<li><strong>A model writing something into the subtitles.</strong> Same mitigation: the JSON contract
+plus a human read. There is no path by which a translator&#39;s output becomes a command
+in this pipeline.</li>
+<li><strong>A very large file.</strong> Everything is local disk and ffmpeg; there is no size limit
+imposed and none enforced. Watch the work directory on a small laptop.</li>
+<li><strong>A shared work directory.</strong> The transcript cache is keyed by file <em>content</em>, so two
+jobs that happen to process identical bytes will share a transcription. That is
+intended, and it is why the key includes the ASR provider, model, language and
+diarisation flag — but if you keep unrelated clients&#39; material under one <code>--workdir</code>,
+give each client their own.</li>
+</ul>
+<h2>Reporting a problem</h2>
+<p>If you find a way for a provider response, a transcript or a media file to make
+dubforge do something it should not — leak a key, write outside the work directory,
+execute something — open an issue with the reproduction and the QC report. Those are
+treated as security bugs, not feature requests.</p>
+</article>
+    <footer class="foot">
+      <a href="https://github.com/chaudharyvivek1/dubforge/blob/main/docs/security.md">Edit docs/security.md on GitHub</a>
+      <span>·</span>
+      <a href="https://github.com/chaudharyvivek1/dubforge/tree/main/docs">All docs in the repository</a>
+    </footer>
+  </main>
+</div>
+<script src="site/site.js" defer></script>
+</body>
+</html>

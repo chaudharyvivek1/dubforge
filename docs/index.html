@@ -1,0 +1,659 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>dubforge — Any video, any language, in a voice that keeps its place in the timeline.</title>
+<meta name="description" content="Dub any video into any language — several AI providers in one pipeline that is held to the clock: one MCP server, one agent skill, swappable recognisers, translators, voices, separators and lip sync, and a QC report." />
+<link rel="stylesheet" href="site/site.css" />
+<script>try{var t=localStorage.getItem('docs-theme');document.documentElement.dataset.theme=(t==='light'||(!t&&matchMedia('(prefers-color-scheme: light)').matches))?'light':'dark';}catch(e){}</script>
+</head>
+<body data-page="index">
+<header class="top">
+  <a class="brand" href="index.html"><span class="dot"></span>dubforge</a>
+  <span class="tagline">Any video, any language, in a voice that keeps its place in the timeline.</span>
+  <input id="q" type="search" placeholder="Filter pages…" aria-label="Filter pages" />
+  <a class="gh" href="https://github.com/chaudharyvivek1/dubforge" target="_blank" rel="noreferrer">GitHub ↗</a>
+  <button id="theme" type="button" aria-label="Toggle light and dark theme">◐</button>
+</header>
+<div class="layout">
+  <nav class="side" id="side"><div class="group" data-group="Home">
+  <p class="group-title">Home</p>
+  <ul><li><a href="docs-index.html" data-slug="docs-index">All pages</a></li><li><a href="index.html" data-slug="index">dubforge</a></li></ul>
+</div>
+<div class="group" data-group="docs">
+  <p class="group-title">Docs</p>
+  <ul><li><a href="architecture.html" data-slug="architecture">Architecture</a></li><li><a href="assessment.html" data-slug="assessment">Assessment: architecture, features and roadmap</a></li><li><a href="calibration.html" data-slug="calibration">Speech-rate calibration</a></li><li><a href="cli.html" data-slug="cli">CLI reference</a></li><li><a href="configuration.html" data-slug="configuration">Configuration reference</a></li><li><a href="cost.html" data-slug="cost">Cost</a></li><li><a href="languages.html" data-slug="languages">Languages</a></li><li><a href="mcp-tools.html" data-slug="mcp-tools">MCP tool reference</a></li><li><a href="platforms.html" data-slug="platforms">Platforms</a></li><li><a href="providers.html" data-slug="providers">Providers</a></li><li><a href="qc-inventory.html" data-slug="qc-inventory">QC check inventory</a></li><li><a href="quality.html" data-slug="quality">Quality</a></li><li><a href="release-0-2-0.html" data-slug="release-0-2-0">0.2.0 release checklist</a></li><li><a href="release-0-2-1.html" data-slug="release-0-2-1">0.2.1 release checklist</a></li><li><a href="release-0-3-0.html" data-slug="release-0-3-0">0.3.0 release checklist</a></li><li><a href="release-0-4-0.html" data-slug="release-0-4-0">0.4.0 release checklist</a></li><li><a href="release-0-5-0.html" data-slug="release-0-5-0">0.5.0 release checklist</a></li><li><a href="release-0-6-0.html" data-slug="release-0-6-0">0.6.0 release checklist</a></li><li><a href="release-0-7-0.html" data-slug="release-0-7-0">0.7.0 release checklist</a></li><li><a href="release-0-8-0.html" data-slug="release-0-8-0">0.8.0 release checklist</a></li><li><a href="release-0-9-0.html" data-slug="release-0-9-0">0.9.0 release checklist</a></li><li><a href="release-0-9-1.html" data-slug="release-0-9-1">0.9.1 release checklist</a></li><li><a href="release-0-9-2.html" data-slug="release-0-9-2">0.9.2 release checklist</a></li><li><a href="school.html" data-slug="school">Running it in a school</a></li><li><a href="security.html" data-slug="security">Security, consent and data</a></li><li><a href="verification.html" data-slug="verification">Live verification: the procedure, the record, and what it is worth</a></li></ul>
+</div></nav>
+  <main class="content">
+    <section class="hero">
+  <p class="eyebrow">Python · MIT · 27 pages</p>
+  <h1>dubforge</h1>
+  <p class="lead">Dub any video into any language — several AI providers in one pipeline that is held to the clock: one MCP server, one agent skill, swappable recognisers, translators, voices, separators and lip sync, and a QC report.</p>
+  <div class="cta">
+    <a class="btn primary" href="https://github.com/chaudharyvivek1/dubforge" target="_blank" rel="noreferrer">Repository on GitHub ↗</a>
+    <a class="btn" href="docs-index.html">Browse all 27 pages</a>
+  </div>
+</section><article class="md"><img src="https://raw.githubusercontent.com/chaudharyvivek1/dubforge/main/docs/demo/banner.png" alt="dubforge: any video, any language, in a voice that keeps its place in the timeline" width="100%">
+
+
+<p><a href="https://github.com/chaudharyvivek1/dubforge/actions/workflows/ci.yml"><img src="https://github.com/chaudharyvivek1/dubforge/actions/workflows/ci.yml/badge.svg" alt="ci"></a>
+<a href="https://github.com/chaudharyvivek1/dubforge/blob/main/tests"><img src="https://img.shields.io/badge/tests-683%20passing-brightgreen" alt="tests"></a>
+<a href="https://github.com/chaudharyvivek1/dubforge/blob/main/pyproject.toml"><img src="https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-blue" alt="python"></a>
+<a href="https://github.com/chaudharyvivek1/dubforge/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="license"></a>
+<a href="https://github.com/chaudharyvivek1/dubforge/blob/main/src/dubforge/server.py"><img src="https://img.shields.io/badge/MCP-27%20tools-6f42c1" alt="MCP"></a>
+<a href="#try-it-in-one-command"><img src="https://img.shields.io/badge/demo-no%20key%2C%20no%20network-orange" alt="demo offline"></a></p>
+<p><strong>Dub any video into any language — with several AI providers in one pipeline that
+is held to the clock.</strong> One MCP server, one agent skill, swappable recognisers,
+translators, voices, separators and lip sync, and a QC report that refuses to call
+a bad dub finished.</p>
+<p>Most &quot;AI dubbing&quot; is one API call: send the file, get a new audio track back, hope.
+It falls over in the same three places every time — the translation is 30% too long
+for the actor&#39;s mouth, the music disappears, and nobody can tell you whether the
+output is usable without watching all of it. dubforge is built around those three.</p>
+<pre><code class="language-bash">pip install dubforge
+dubforge demo
+</code></pre>
+<p><code>dubforge demo</code> needs no API key, no GPU and no network. It builds a 9-second clip,
+runs every stage for real, and writes an mp4 with a second audio track plus a QC
+report — so you can see the machine work before you spend a rupee on it.</p>
+<hr>
+<h2>Contents</h2>
+<p><a href="#what-it-actually-does">What it does</a> ·
+<a href="#install">Install</a> ·
+<a href="#dub-something">Dub something</a> ·
+<a href="#use-it-from-an-agent">From an agent</a> ·
+<a href="#jobs-submit-watch-cancel-collect">Jobs</a> ·
+<a href="#limits-capabilities-and-cost">Limits</a> ·
+<a href="#the-quality-levers-in-the-order-they-matter">Quality levers</a> ·
+<a href="#providers">Providers</a> ·
+<a href="#languages">Languages</a> ·
+<a href="#cost">Cost</a> ·
+<a href="#for-a-school-lab">School lab</a> ·
+<a href="#what-this-does-not-do">Limits</a> ·
+<a href="#repository-layout">Repository layout</a> ·
+<a href="#docs">Docs</a> ·
+<a href="https://github.com/chaudharyvivek1/dubforge/blob/main/FAQ.md">FAQ</a> ·
+<a href="https://github.com/chaudharyvivek1/dubforge/blob/main/ROADMAP.md">Roadmap</a> ·
+<a href="https://github.com/chaudharyvivek1/dubforge/blob/main/CREDITS.md">Credits</a> ·
+<a href="#contributing">Contributing</a></p>
+<h2>What it actually does</h2>
+<pre><code>video ──► probe ──► separate stems ──► transcribe ──► translate ──► fit the clock
+             │           │                  │             │              │
+             │           │                  │             │        rewrite if too long
+             │           │                  │             │              │
+             │           └── music/effects  │      per-speaker voice ◄────┘
+             │                   │          │              │
+             └── picture (copied) │          │        synthesise per line
+                                 │          │              │
+                                 │          │        atempo to the window
+                                 │          │              │
+                                 └──────────┴──────► mix (ducked) ──► mux ──► QC
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>What prevents the failure</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Separate</strong></td>
+<td><code>demucs</code> or mid/side keeps the score, the laugh and the door slam; the dub sits <em>under</em> them, ducked</td>
+</tr>
+<tr>
+<td><strong>Transcribe</strong></td>
+<td>word-level timings from Deepgram / Scribe / Whisper, merged into sentences — never 30-second blocks</td>
+</tr>
+<tr>
+<td><strong>Diarise</strong></td>
+<td>one voice per speaker, chosen once and held for the whole film</td>
+</tr>
+<tr>
+<td><strong>Translate</strong></td>
+<td>one brief for every vendor: sayable, in character, names intact, glossary enforced</td>
+</tr>
+<tr>
+<td><strong>Fit the clock</strong></td>
+<td>every line is budgeted in characters before it is spoken; over-long lines go <em>back</em> to the translator</td>
+</tr>
+<tr>
+<td><strong>Stretch</strong></td>
+<td>only what is still slightly long, and never past <code>--max-speed</code> (1.15x by default)</td>
+</tr>
+<tr>
+<td><strong>Mix</strong></td>
+<td>loudness-normalised dub + original bed with sidechain ducking, then a stream copy of the picture</td>
+</tr>
+<tr>
+<td><strong>QC</strong></td>
+<td>twenty-three checks (twenty-four when the source has several audio tracks); a <code>fail</code> exits non-zero and says which line broke</td>
+</tr>
+</tbody></table></div>
+<h2>Install</h2>
+<pre><code class="language-bash"># from PyPI
+pip install dubforge
+
+# with the MCP server, and the free local engines
+pip install &quot;dubforge[mcp,local,sep]&quot;
+
+# development
+git clone https://github.com/chaudharyvivek1/dubforge.git
+cd dubforge &amp;&amp; pip install -e &quot;.[mcp,dev]&quot;
+</code></pre>
+<p><code>ffmpeg</code> is the only hard dependency, and you may already have it. If you do not,
+<code>pip install imageio-ffmpeg</code> ships a static binary that dubforge will find on its
+own. Check what this machine can actually do — never guess:</p>
+<pre><code class="language-bash">dubforge doctor        # ffmpeg + filters + encoders + packages + keys + which provider each stage would use
+dubforge providers     # every adapter, ready or not, verified or not, with an honest quality note
+</code></pre>
+<p><code>doctor</code> reports whether a key is set, never its value.</p>
+<h2>Dub something</h2>
+<pre><code class="language-bash"># 1. what will this cost, and can I run it at all?
+dubforge plan lecture.mp4 --to hi
+
+# 2. dub it
+dubforge dub lecture.mp4 --to hi \
+  --asr deepgram --translator openai --tts elevenlabs \
+  --voice-pool &lt;voice-id-1&gt;,&lt;voice-id-2&gt; \
+  --glossary &quot;ISRO=इसरो,UPI=यूपीआई&quot; \
+  --context &quot;a Class 10 physics lecture on magnetism&quot;
+
+# 3. read the verdict, not just the file
+dubforge dub lecture.mp4 --to ta --json | jq &#39;.qc.failures, .qc_summary&#39;
+</code></pre>
+<p>Outputs land next to the input, and everything a reviewer needs lands in the work
+directory:</p>
+<pre><code>lecture.hi.mp4            the dub (picture stream-copied, audio re-encoded)
+dubforge-work/
+  jobs/lecture-a1b2c3d4-9f2e/     one directory per *request* (&lt;stem&gt;-&lt;pathhash&gt;-&lt;requesthash&gt;),
+                                  locked while in use, so a Hindi and a Tamil job for the
+                                  same file never share a workspace
+    manifest.json                 what this job is, and how far it got
+    dub_norm.wav                  the dub alone, loudness-normalised
+    transcript.dub.json           source + translation + timings + per-line speed
+    lecture.source.srt            what was said
+    lecture.hi.srt                what the dub says
+    lecture.bilingual.srt         both, for proofreading
+    lecture.vtt                   web subtitles
+    qc.json                       the machine-checkable verdict
+    report.md                     plan, steps, QC and file list in one page
+  cache/&lt;content-key&gt;/transcript.json
+                                  shared across jobs: the same file dubbed into two
+                                  languages pays for recognition once
+</code></pre>
+<p>Two jobs on the same file get separate directories (<code>…-2</code>, <code>…-3</code>), and two files with
+the same name in different folders never share one. An interrupted run resumes in its
+own directory: <code>manifest.json</code> records which steps finished.</p>
+<p><code>--dry-run</code> stops after the plan. <code>--json</code> on any command gives machine output.</p>
+<h2>Use it from an agent</h2>
+<pre><code class="language-json">{
+  &quot;mcpServers&quot;: {
+    &quot;dubforge&quot;: {
+      &quot;command&quot;: &quot;dubforge-mcp&quot;,
+      &quot;env&quot;: {
+        &quot;DEEPGRAM_API_KEY&quot;: &quot;…&quot;,
+        &quot;OPENAI_API_KEY&quot;: &quot;…&quot;,
+        &quot;ELEVENLABS_API_KEY&quot;: &quot;…&quot;
+      }
+    }
+  }
+}
+</code></pre>
+<p><code>verified: false</code> on every network adapter is not a shrug: <code>scripts/verify_providers.py</code>
+makes the smallest real request each vendor allows, records the date and API version in
+<code>docs/verification.json</code>, and a test fails if an adapter claims <code>verified</code> without an <code>ok</code>
+row there. Nothing is marked verified until someone has actually spent a rupee on it.</p>
+<p>Twenty-seven tools, and the intended order is in the server&#39;s instructions:
+<code>dubforge_doctor</code> → <code>plan_dub</code> → <code>dub_video</code> (or <code>dubforge_submit_job</code> for anything long)
+→ read <code>qc</code>. Transcripts come back as
+a path and a five-line preview, never as a wall of text.</p>
+<p>There is also an agent skill in <a href="https://github.com/chaudharyvivek1/dubforge/blob/main/skill/SKILL.md"><code>skill/SKILL.md</code></a> — the workflow,
+the failure modes, and the prompts that actually keep a translation inside its time
+budget.</p>
+<h2>Jobs: submit, watch, cancel, collect</h2>
+<p>A long dub should not be one blocking tool call. <code>dubforge 0.2.0</code> adds a job engine built
+on the workspace that was already there — a JSON document per job, a bounded thread pool,
+and no database:</p>
+<pre><code class="language-bash">dubforge dub lecture.mp4 --to hi            # still synchronous, still the same flags
+dubforge batch lessons/ --to hi --estimate  # a folder, one job per file, failures isolated
+dubforge jobs list                          # newest first, paginated
+dubforge jobs show lecture-a1b2c3d4         # status, QC, where it got to
+dubforge jobs cancel lecture-a1b2c3d4       # cooperative, checked between stages
+dubforge jobs cleanup --older-than 30       # dry run unless you pass --yes
+</code></pre>
+<pre><code>queued → validating → processing → quality_check → completed
+                            ↘ failed   ↘ cancelled   ↘ interrupted
+</code></pre>
+<ul>
+<li><strong><code>interrupted</code> is a real state.</strong> A job whose process died is reported as interrupted
+— never as completed — and <code>recover()</code> reconciles the registry on startup.</li>
+<li><strong>One job per request, not per file.</strong> The id is <code>&lt;stem&gt;-&lt;pathhash&gt;-&lt;requesthash&gt;</code>, so the
+same video into Hindi and Tamil is two jobs that run side by side, the identical request
+twice is one job (<code>duplicate: true</code>), and a different voice or provider can never inherit
+another run&#39;s output.</li>
+<li><strong>One owner, one heartbeat.</strong> A claim file (created with <code>O_EXCL</code>) gives exactly one worker
+the right to move a job, and the worker refreshes a heartbeat on a timer. Recovery trusts
+the pid where pids mean something, and the heartbeat where they do not — so a four-minute
+provider call is never mistaken for a dead process.</li>
+<li><strong>Cancellation is cooperative and honest about it:</strong> checked between stages and before
+every paid call, so a line in flight finishes and ffmpeg is not killed mid-write.</li>
+<li><strong><code>providers_used</code></strong> records what actually ran, separately from what you asked for —
+because with <code>--fallback</code> those are not always the same.</li>
+<li><strong>A retry can cost money.</strong> A timeout on a synthesis is <em>not</em> retried: the vendor may have
+accepted and billed it. You get <code>kind: &quot;ambiguous&quot;</code> and a sentence saying so, instead of a
+silent second charge. Rate limits and server errors are retried; only OpenAI gets its
+documented <code>Idempotency-Key</code>, because inventing one would be a lie.</li>
+</ul>
+<p>From an agent, the same thing over MCP: <code>dubforge_submit_job</code> → <code>dubforge_get_job_status</code>
+→ <code>dubforge_get_job_result</code>, with <code>dubforge_cancel_job</code>, <code>dubforge_retry_job</code> and
+<code>dubforge_list_jobs</code> alongside.</p>
+<h2>Editing one line, not the film</h2>
+<pre><code class="language-bash">dubforge jobs list                                  # find the job
+dubforge regen lecture-a1b2c3d4 --set 3=&quot;यह संपादित पंक्ति है।&quot;
+</code></pre>
+<p>Only line 3 is synthesised again. Every other line is reused from the job&#39;s segment store —
+the <strong>raw</strong> render, keyed on text, voice, provider, model, language, style and sample rate,
+with the audio&#39;s SHA-256 checked on reuse. The result goes to a new file
+(<code>lecture.hi.r1.mp4</code>); the previous output is never replaced by a run that might fail.</p>
+<p>Timing is deliberately <em>not</em> part of that key: the stretch depends on the window, which
+changes when a neighbour changes, and re-running atempo costs milliseconds while re-running
+TTS costs money.</p>
+<h2>A review loop that costs one synthesis per edit</h2>
+<pre><code class="language-bash">dubforge review export lecture-a1b2c3d4 --out review.json
+# edit `edited_target_text` on the lines that need it
+dubforge review validate review.json
+dubforge review apply review.json          # → a new file, only edited lines synthesised
+</code></pre>
+<p>The file carries the job id and the source&#39;s content fingerprint, so a review of a different
+version of the video is refused rather than applied to the wrong film. Unknown or duplicated
+segments, non-string or oversized text, and any attempt to set paths, tokens or provider keys
+are refused too. Applying the same file twice is a no-op. A static <code>review.html</code> is written
+beside <code>review.json</code> — no server, no remote assets.</p>
+<h2>What a re-run actually reuses</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>stage</th>
+<th>reused on a regeneration?</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>separated background bed</td>
+<td>yes, when the source and separator match</td>
+</tr>
+<tr>
+<td>transcription</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>TTS renders of unchanged lines</td>
+<td>yes, by fingerprint</td>
+</tr>
+<tr>
+<td>decoded audio</td>
+<td><strong>yes</strong> — keyed on the source&#39;s content hash and the format</td>
+</tr>
+<tr>
+<td>stretched render</td>
+<td><strong>yes</strong>, keyed on the render and the speed applied — one ffmpeg process per line saved</td>
+</tr>
+<tr>
+<td>dialogue track</td>
+<td><strong>spliced</strong> — only the changed lines&#39; own ranges are replaced, in one pass</td>
+</tr>
+<tr>
+<td>normalisation, ducking, mix</td>
+<td><strong>yes, if the dialogue&#39;s bytes did not change</strong> — a splice rebuilds them, because the loudness gain is global</td>
+</tr>
+<tr>
+<td>mux</td>
+<td><strong>yes, if the mix, source and bitrate are unchanged</strong></td>
+</tr>
+</tbody></table></div>
+<p>A run with nothing changed reuses every stage and writes a byte-identical file: on the
+9-second demo, 6.2 s became 2.3 s. <code>review.json</code> reports <code>work.dialogue_mode</code>, <code>mix_mode</code>,
+<code>mux_mode</code>, <code>rebuilt_stages</code> and per-stage seconds, so you can see exactly where a
+regeneration spent its time.</p>
+<p><code>review.json</code> reports the real numbers (<code>work.reused_renders</code>, <code>work.rendered_segments</code>,
+<code>work.stems_reused</code>, <code>work.cache_hit_ratio</code>, <code>work.dialogue_mode</code>, <code>work.spliced_lines</code>,
+<code>work.rebuilt_stages</code>), because &quot;5 lines regenerated&quot; is not &quot;5 lines of work&quot;. A splice is
+refused when a changed line overlaps another, and the report says <code>assembled</code> when that
+happens.</p>
+<h2>Proving a provider actually works</h2>
+<p>Every network adapter ships <code>verified: false</code>, and the flag is <em>derived</em>: a test fails if an
+adapter claims verification without an <code>ok</code> row in <code>docs/verification.json</code>.</p>
+<pre><code class="language-bash">dubforge verify plan            # what would run, which key, what it costs — no requests
+dubforge verify run --yes-live  # the real thing; refuses without the flag
+dubforge verify import rec.json # accept evidence produced on a machine that had keys
+dubforge verify status          # what the ledger says now
+</code></pre>
+<p>The flag is derived, not declared: an <code>ok</code> row younger than 180 days verifies a network adapter,
+an older row expires and says so, and a local adapter (the stub, the transcript reader, ffmpeg
+centre-removal) is labelled as proven-by-the-suite rather than blended with a live check. A
+declaration without evidence is reported as a contradiction.</p>
+<p>A row that says <code>ok</code> means the credentials work and the response shape is right. It does not
+mean the voice sounds good or the translation is accurate — that needs a human, which is what
+<code>review.json</code> is for. The full procedure, and what a rejected import looks like, is in
+<a href="verification.html">docs/verification.md</a>.</p>
+<h2>Asking what a run cost</h2>
+<pre><code class="language-bash">dubforge explain lecture-a1b2c3d4          # or --json, or the MCP tool dubforge_explain_job
+</code></pre>
+<p>It reads the job&#39;s <code>review.json</code> and prints which stages were reused, which were rebuilt, where
+the seconds went, the QC failures, and what one more edited line would cost. No guesses: a job
+without a <code>review.json</code> gets the reason, not a table of zeroes.</p>
+<h2>Alignment: measured, or absent</h2>
+<p>Word-level timings are stored only when a provider reports them, validated for ordering,
+duration and containment, and rejected if they fail. There is no &quot;estimate&quot; state — nothing
+distributes a sentence&#39;s duration across its words and calls it alignment — and a run without
+measured timings says <strong>sentence-level timing only</strong> in its warnings and marks every row of
+<code>review.json</code> accordingly.</p>
+<h2>Limits, capabilities and cost</h2>
+<pre><code class="language-bash">dubforge capabilities        # what this install can do, derived from the adapters
+dubforge validate-config     # check a settings file without starting work
+dubforge plan lecture.mp4 --to hi   # cost, providers, timing budget, blockers
+</code></pre>
+<p>Seven limits are refusals, not warnings — checked before the first paid call and again
+between stages: <code>max_input_bytes</code> (4 GiB), <code>max_input_seconds</code> (4 h), <code>max_run_seconds</code>
+(4 h), <code>max_estimated_usd</code> ($25), <code>max_concurrent_jobs</code> (2), <code>max_retries</code> (2),
+<code>job_retention_days</code> (30). Set them in the environment (<code>DUBFORGE_MAX_ESTIMATED_USD=5</code>)
+or in a settings file; each failure names the setting to change.</p>
+<h2>The quality levers, in the order they matter</h2>
+<ol>
+<li><strong>Translation that fits.</strong> <code>fit.py</code> estimates spoken seconds per language from
+characters per second, compares that to the window before the next line starts,
+and sends anything over budget back to the translator with an explicit character
+limit. Two rounds by default. This is the single biggest difference between a dub
+and a translation read out loud.</li>
+<li><strong>Voice identity.</strong> Diarisation from the recogniser, one voice mapped per
+speaker, held for the whole file. <code>--voice-map SPEAKER_00=&lt;id&gt;</code> when you know
+who is who.</li>
+<li><strong>The bed.</strong> Separating the original music and effects and ducking them under the
+dub is what stops the result sounding like a phone call from an empty room.</li>
+<li><strong>Emotion and register.</strong> <code>--style</code> and <code>--emotion</code> reach the vendors that
+support them (ElevenLabs voice settings, OpenAI <code>instructions</code>), and <code>--context</code>
+reaches the translator, which matters more than either.</li>
+<li><strong>Pronunciation.</strong> <code>--glossary</code> pins names, acronyms and regional terms so they
+are not silently translated into something else.</li>
+</ol>
+<p>The full reasoning, including the arithmetic and the knobs, is in
+<a href="quality.html"><code>docs/quality.md</code></a>.</p>
+<h2>Providers</h2>
+<p>Every stage is swappable. <code>auto</code> picks by quality first, cost second, and it never
+falls back to a stub — a dub that quietly did nothing is worse than an error that
+names the missing key.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Options</th>
+<th>Free / local option</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Speech recognition</strong></td>
+<td><code>faster_whisper</code>, <code>deepgram</code>, <code>elevenlabs</code> (Scribe), <code>groq</code>, <code>openai</code>, <code>transcript</code> (reuse one)</td>
+<td><code>faster_whisper</code></td>
+</tr>
+<tr>
+<td><strong>Translation</strong></td>
+<td><code>openai</code>, <code>gemini</code>, <code>sarvam</code> (Mayura), <code>deepl</code>, <code>ollama</code>, <code>stub</code></td>
+<td><code>ollama</code></td>
+</tr>
+<tr>
+<td><strong>Voice</strong></td>
+<td><code>elevenlabs</code>, <code>sarvam</code> (Bulbul), <code>openai</code>, <code>google</code>, <code>edge_tts</code>, <code>stub</code></td>
+<td><code>edge_tts</code></td>
+</tr>
+<tr>
+<td><strong>Separation</strong></td>
+<td><code>demucs</code>, <code>ffmpeg_center</code>, <code>none</code></td>
+<td>both</td>
+</tr>
+<tr>
+<td><strong>Lip sync</strong></td>
+<td><code>none</code> (default), <code>synclabs</code></td>
+<td>—</td>
+</tr>
+</tbody></table></div>
+<p><code>verified: false</code> in <code>dubforge providers</code> means the adapter is written against the
+vendor&#39;s documentation and has not been exercised against the live API in this
+release. That flag exists so nobody ships a paid batch on an unverified path. Only
+the offline adapters and the ffmpeg paths are marked verified today.</p>
+<p>Details, including each adapter&#39;s gotchas: <a href="providers.html"><code>docs/providers.md</code></a>.</p>
+<h2>Languages</h2>
+<p>Indian languages first, because that is the hard case and the reason this exists:
+Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi, Odia,
+Assamese and Urdu, plus English and the usual European set. <code>fit.py</code> carries a
+speech-rate constant per language, so a Tamil line is not budgeted like an English
+one. Coverage per provider, script handling, numbers and RTL: 
+<a href="languages.html"><code>docs/languages.md</code></a>.</p>
+<h2>Cost</h2>
+<p><code>dubforge plan</code> estimates it before you spend anything, from list prices with the
+source for each row in <a href="cost.html"><code>docs/cost.md</code></a>. A rough shape for a 10-minute
+video, using list prices checked in November 2026: about $0.05 for recognition on
+Groq, a few cents for translation, and then the voice decides everything — roughly
+$1–4 on ElevenLabs, or $0 on <code>edge_tts</code>. End-to-end dubbing APIs charge $0.50–$2.20
+per <em>minute</em> for comparison.</p>
+<h2>For a school lab</h2>
+<p>The whole thing runs offline on a laptop: <code>faster_whisper</code> for recognition,
+<code>ollama</code> for translation, <code>edge_tts</code> for voices, <code>ffmpeg_center</code> for the bed. No
+account, no upload, nothing leaves the machine. Batch a folder, keep a consent log,
+and check the QC of every file before it goes near a student:
+<a href="school.html"><code>docs/school.md</code></a>.</p>
+<h2>What this does not do</h2>
+<ul>
+<li><strong>It is not a translation service.</strong> It orchestrates ones you have keys for.</li>
+<li><strong>The demo is a tone, not a voice.</strong> QC marks the stub translation as a failure on
+purpose, so a pipeline test can never be mistaken for a finished dub.</li>
+<li><strong>Lip sync is off by default and needs public URLs.</strong> Reshaping mouths on real
+people is a consent question before it is a technical one.</li>
+<li><strong>It will not tell you a dub is good.</strong> It will tell you it fits the clock, has one
+voice per speaker, keeps the bed, and does not clip. Whether it <em>sounds</em> right is
+still your ears, and the bilingual SRT is how you check the words fast.</li>
+<li><strong>Cloning a real person&#39;s voice needs that person&#39;s written permission.</strong> See
+<a href="security.html"><code>docs/security.md</code></a>.</li>
+</ul>
+<h2>Docs</h2>
+<p>Three of these are <strong>generated from the code</strong> (<code>python scripts/gen_reference.py</code>), and CI
+fails if they drift — a setting, tool or flag cannot be added without being documented.
+Start with the FAQ if you have a &quot;why does it sound like this&quot; question; start with
+<code>quality.md</code> if you are tuning a real deliverable.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Document</th>
+<th>What is in it</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="https://github.com/chaudharyvivek1/dubforge/blob/main/FAQ.md">FAQ.md</a></td>
+<td>22 real questions: no keys, rushed lines, one voice, music gone, cloning, cost</td>
+</tr>
+<tr>
+<td><a href="architecture.html">docs/architecture.md</a></td>
+<td>every stage, the data model, files on disk, how to add a provider, the design rules</td>
+</tr>
+<tr>
+<td><a href="providers.html">docs/providers.md</a></td>
+<td>all 24 adapters: env vars, capabilities, honest quality notes, gotchas, and how to write one</td>
+</tr>
+<tr>
+<td><a href="quality.html">docs/quality.md</a></td>
+<td>the timing arithmetic, the QC checks, and a symptom → fix table</td>
+</tr>
+<tr>
+<td><a href="qc-inventory.html">docs/qc-inventory.md</a></td>
+<td>the authoritative check list, generated from <code>qc.py</code> (names, severities, when each runs)</td>
+</tr>
+<tr>
+<td><a href="languages.html">docs/languages.md</a></td>
+<td>Indic coverage per stage, script/number/formality/gender traps, RTL</td>
+</tr>
+<tr>
+<td><a href="cost.html">docs/cost.md</a></td>
+<td>list prices with sources, worked examples, how to cut the bill</td>
+</tr>
+<tr>
+<td><a href="school.html">docs/school.md</a></td>
+<td>classroom deployment, consent, batch runs, offline mode, a first-week plan</td>
+</tr>
+<tr>
+<td><a href="platforms.html">docs/platforms.md</a></td>
+<td>Linux, macOS, Windows, Docker, CPU-only sandboxes, hardware guidance</td>
+</tr>
+<tr>
+<td><a href="security.html">docs/security.md</a></td>
+<td>keys, consent, student footage, what leaves the machine, hostile transcripts</td>
+</tr>
+<tr>
+<td><a href="https://github.com/chaudharyvivek1/dubforge/blob/main/skill/SKILL.md">skill/SKILL.md</a></td>
+<td>the agent skill: workflow, provider choice, failure modes, review loop</td>
+</tr>
+<tr>
+<td><a href="assessment.html">docs/assessment.md</a></td>
+<td>architecture, feature and gap inventory, dependency/licence and security assessment, phased roadmap</td>
+</tr>
+<tr>
+<td><a href="https://github.com/chaudharyvivek1/dubforge/blob/main/ROADMAP.md">ROADMAP.md</a></td>
+<td>what is next, and what is explicitly not planned</td>
+</tr>
+<tr>
+<td><a href="https://github.com/chaudharyvivek1/dubforge/blob/main/CREDITS.md">CREDITS.md</a></td>
+<td>every project and vendor this stands on, with licences</td>
+</tr>
+<tr>
+<td><a href="https://github.com/chaudharyvivek1/dubforge/blob/main/CHANGELOG.md">CHANGELOG.md</a></td>
+<td>what changed, and the known limitations of each release</td>
+</tr>
+<tr>
+<td><a href="configuration.html">docs/configuration.md</a></td>
+<td><strong>every setting</strong>: environment name, type, default, range (generated)</td>
+</tr>
+<tr>
+<td><a href="mcp-tools.html">docs/mcp-tools.md</a></td>
+<td><strong>every MCP tool</strong>: parameters, types, defaults, envelope (generated)</td>
+</tr>
+<tr>
+<td><a href="cli.html">docs/cli.md</a></td>
+<td><strong>every CLI command and flag</strong> (generated)</td>
+</tr>
+<tr>
+<td><a href="verification.html">docs/verification.md</a></td>
+<td>the live-verification procedure, how the flag is derived, what a green row does not mean</td>
+</tr>
+<tr>
+<td><a href="release-0-9-2.html">docs/release-0.9.2.md</a></td>
+<td>the 0.9.2 checklist: the QC inventory, docs coverage, the verification record</td>
+</tr>
+<tr>
+<td><a href="release-0-9-1.html">docs/release-0.9.1.md</a></td>
+<td>the 0.9.1 checklist: polling deadlines, error classification, registry atomicity</td>
+</tr>
+<tr>
+<td><a href="release-0-9-0.html">docs/release-0.9.0.md</a></td>
+<td>the 0.9.0 checklist: expiry, local vs network, contradictions</td>
+</tr>
+<tr>
+<td><a href="release-0-8-0.html">docs/release-0.8.0.md</a></td>
+<td>the 0.8.0 checklist: the verification ledger, plan/run/import</td>
+</tr>
+<tr>
+<td><a href="release-0-7-0.html">docs/release-0.7.0.md</a></td>
+<td>the 0.7.0 checklist: the cost model, extraction and placement caches</td>
+</tr>
+<tr>
+<td><a href="release-0-6-0.html">docs/release-0.6.0.md</a></td>
+<td>the 0.6.0 checklist: stage reuse, where it stops, timing</td>
+</tr>
+<tr>
+<td><a href="release-0-5-0.html">docs/release-0.5.0.md</a></td>
+<td>the 0.5.0 checklist: partial remixing, splice safety</td>
+</tr>
+<tr>
+<td><a href="release-0-4-0.html">docs/release-0.4.0.md</a></td>
+<td>the 0.4.0 checklist: identity, concurrency, stem cache, review loop</td>
+</tr>
+<tr>
+<td><a href="release-0-3-0.html">docs/release-0.3.0.md</a></td>
+<td>the 0.3.0 checklist: audit, timing rules, alignment, regeneration</td>
+</tr>
+<tr>
+<td><a href="calibration.html">docs/calibration.md</a></td>
+<td>measured speech rate per language, or an honest estimate</td>
+</tr>
+<tr>
+<td><a href="release-0-2-1.html">docs/release-0.2.1.md</a></td>
+<td>the 0.2.1 reliability checklist: bugs, fixes, tests, risks</td>
+</tr>
+<tr>
+<td><code>scripts/benchmark.py</code></td>
+<td>measure the engine on three media sizes, and a full run against 0/1/5/10% edits (<code>--regen</code>)</td>
+</tr>
+<tr>
+<td><a href="release-0-2-0.html">docs/release-0.2.0.md</a></td>
+<td>the 0.2.0 checklist: job engine, scope, compatibility</td>
+</tr>
+</tbody></table></div>
+<h2>Repository layout</h2>
+<pre><code>src/dubforge/
+  pipeline.py      the orchestrator: plan() and dub(), the eleven steps in order
+  ffmpeg.py        every decode, filter, mix, mux and measurement; ffmpeg resolution
+  fit.py           the timing model — chars/second per language, verdicts, budgets
+  timeline.py      words → sentences → speaker labels → per-line windows → voices
+  media.py         Word / Segment / Transcript, JSON round-trip, cache fingerprint
+  qc.py            the twenty-three checks, the metrics, the one-screen summary
+  srt.py           source / target / bilingual SRT and WebVTT
+  config.py        Settings: flags, JSON file, environment; never prints a secret
+  doctor.py        what this machine can and cannot do, with the fix for each gap
+  demo.py          the offline clip, the offline run
+  cli.py           doctor · providers · voices · plan · dub · demo · srt · mcp
+  server.py        the MCP server (10 tools), validation and structured errors
+  workspace.py     job directories, locks, the shared transcript cache, safe cleanup
+  jobs.py          job documents, lifecycle, recovery, the background runner
+  capabilities.py  what this install can do, derived from the adapters
+  limits.py        resource and cost refusals, checked before anything is spent
+  batch.py         a folder of files through the same pipeline
+  pricing.py       indicative list prices, with sources, for `plan`
+  providers/       one module per stage + registry.py (what exists, what `auto` picks)
+tests/             56 tests; the ffmpeg ones skip themselves when ffmpeg is absent
+docs/              8 documents, one per question a user actually asks
+skill/             SKILL.md + 4 references, for agents
+examples/          classroom batch, one-shot shell, library use
+</code></pre>
+<h2>Credits</h2>
+<p>dubforge is a pipeline, not an engine: FFmpeg does the audio, and the recognition,
+translation, voices and separation come from other people&#39;s work. <a href="https://github.com/chaudharyvivek1/dubforge/blob/main/CREDITS.md">CREDITS.md</a>
+names every one of them with its licence — including the ones this project would not
+exist without, like <a href="https://github.com/SYSTRAN/faster-whisper">faster-whisper</a>,
+<a href="https://github.com/adefossez/demucs">Demucs</a> and <a href="https://github.com/rany2/edge-tts">edge-tts</a>.</p>
+<p>If you cite this in teaching material, <a href="https://github.com/chaudharyvivek1/dubforge/blob/main/CITATION.cff">CITATION.cff</a> is machine-readable.</p>
+<h2>Contributing</h2>
+<p>Bug reports with a failing QC report attached are the most useful thing you can send —
+<code>qc.json</code> and <code>report.md</code> contain no keys. A new provider is one file and one registry
+line. The most valuable contribution right now is verifying one network adapter against
+a live key and flipping its <code>verified</code> flag.</p>
+<ul>
+<li><a href="https://github.com/chaudharyvivek1/dubforge/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a> — setup, the provider contract, what gets pushed back on</li>
+<li><a href="https://github.com/chaudharyvivek1/dubforge/blob/main/CODE_OF_CONDUCT.md">CODE_OF_CONDUCT.md</a> — short, and enforced</li>
+<li><a href="https://github.com/chaudharyvivek1/dubforge/blob/main/SECURITY.md">SECURITY.md</a> — how to report a vulnerability privately</li>
+<li><a href="https://github.com/chaudharyvivek1/dubforge/blob/main/.github/ISSUE_TEMPLATE">.github/ISSUE_TEMPLATE</a> — the forms ask for the QC report, on purpose</li>
+</ul>
+<h2>Licence and terms</h2>
+<p>Code: <strong>MIT</strong> — see <a href="https://github.com/chaudharyvivek1/dubforge/blob/main/LICENSE">LICENSE</a>. Copyright © 2026 Vivek Chaudhary.</p>
+<p>What that does <em>not</em> cover: the vendors&#39; APIs, their models and their voices, each
+governed by their own terms — including their rules on voice cloning, consent and
+acceptable use. Prices quoted in the docs are indicative list prices read in November
+2026, not quotes. See <a href="https://github.com/chaudharyvivek1/dubforge/blob/main/CREDITS.md">CREDITS.md</a> for the full list of dependencies and
+their licences.</p>
+</article>
+    <footer class="foot">
+      <a href="https://github.com/chaudharyvivek1/dubforge/blob/main/README.md">Edit README.md on GitHub</a>
+      <span>·</span>
+      <a href="https://github.com/chaudharyvivek1/dubforge/tree/main/docs">All docs in the repository</a>
+    </footer>
+  </main>
+</div>
+<script src="site/site.js" defer></script>
+</body>
+</html>

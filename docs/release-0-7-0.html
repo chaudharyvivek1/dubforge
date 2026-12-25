@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>0.7.0 release checklist · dubforge</title>
+<meta name="description" content="Dub any video into any language — several AI providers in one pipeline that is held to the clock: one MCP server, one agent skill, swappable recognisers, translators, voices, separators and lip sync, and a QC report." />
+<link rel="stylesheet" href="site/site.css" />
+<script>try{var t=localStorage.getItem('docs-theme');document.documentElement.dataset.theme=(t==='light'||(!t&&matchMedia('(prefers-color-scheme: light)').matches))?'light':'dark';}catch(e){}</script>
+</head>
+<body data-page="release-0-7-0">
+<header class="top">
+  <a class="brand" href="index.html"><span class="dot"></span>dubforge</a>
+  <span class="tagline">Any video, any language, in a voice that keeps its place in the timeline.</span>
+  <input id="q" type="search" placeholder="Filter pages…" aria-label="Filter pages" />
+  <a class="gh" href="https://github.com/chaudharyvivek1/dubforge" target="_blank" rel="noreferrer">GitHub ↗</a>
+  <button id="theme" type="button" aria-label="Toggle light and dark theme">◐</button>
+</header>
+<div class="layout">
+  <nav class="side" id="side"><div class="group" data-group="Home">
+  <p class="group-title">Home</p>
+  <ul><li><a href="docs-index.html" data-slug="docs-index">All pages</a></li><li><a href="index.html" data-slug="index">dubforge</a></li></ul>
+</div>
+<div class="group" data-group="docs">
+  <p class="group-title">Docs</p>
+  <ul><li><a href="architecture.html" data-slug="architecture">Architecture</a></li><li><a href="assessment.html" data-slug="assessment">Assessment: architecture, features and roadmap</a></li><li><a href="calibration.html" data-slug="calibration">Speech-rate calibration</a></li><li><a href="cli.html" data-slug="cli">CLI reference</a></li><li><a href="configuration.html" data-slug="configuration">Configuration reference</a></li><li><a href="cost.html" data-slug="cost">Cost</a></li><li><a href="languages.html" data-slug="languages">Languages</a></li><li><a href="mcp-tools.html" data-slug="mcp-tools">MCP tool reference</a></li><li><a href="platforms.html" data-slug="platforms">Platforms</a></li><li><a href="providers.html" data-slug="providers">Providers</a></li><li><a href="qc-inventory.html" data-slug="qc-inventory">QC check inventory</a></li><li><a href="quality.html" data-slug="quality">Quality</a></li><li><a href="release-0-2-0.html" data-slug="release-0-2-0">0.2.0 release checklist</a></li><li><a href="release-0-2-1.html" data-slug="release-0-2-1">0.2.1 release checklist</a></li><li><a href="release-0-3-0.html" data-slug="release-0-3-0">0.3.0 release checklist</a></li><li><a href="release-0-4-0.html" data-slug="release-0-4-0">0.4.0 release checklist</a></li><li><a href="release-0-5-0.html" data-slug="release-0-5-0">0.5.0 release checklist</a></li><li><a href="release-0-6-0.html" data-slug="release-0-6-0">0.6.0 release checklist</a></li><li><a href="release-0-7-0.html" data-slug="release-0-7-0">0.7.0 release checklist</a></li><li><a href="release-0-8-0.html" data-slug="release-0-8-0">0.8.0 release checklist</a></li><li><a href="release-0-9-0.html" data-slug="release-0-9-0">0.9.0 release checklist</a></li><li><a href="release-0-9-1.html" data-slug="release-0-9-1">0.9.1 release checklist</a></li><li><a href="release-0-9-2.html" data-slug="release-0-9-2">0.9.2 release checklist</a></li><li><a href="school.html" data-slug="school">Running it in a school</a></li><li><a href="security.html" data-slug="security">Security, consent and data</a></li><li><a href="verification.html" data-slug="verification">Live verification: the procedure, the record, and what it is worth</a></li></ul>
+</div></nav>
+  <main class="content">
+    <p class="crumbs"><a href="index.html">dubforge</a> / docs</p>
+<article class="md"><h1>0.7.0 release checklist</h1>
+<p>The last two passes, and a command that explains the bill. A regeneration that changes nothing
+now reuses every stage.</p>
+<h2>1. Why this milestone, and why not the one that was proposed</h2>
+<p>0.6.0&#39;s note said: <em>reuse the mix for the untouched head and tail of a film, with per-region
+loudness.</em> Before building it, I measured a full run per stage:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>stage</th>
+<th>seconds</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>extract 16 kHz mono + 48 kHz stereo</td>
+<td>0.33</td>
+</tr>
+<tr>
+<td>separate stems</td>
+<td>0.21</td>
+</tr>
+<tr>
+<td>synthesise</td>
+<td>1.03</td>
+</tr>
+<tr>
+<td>assemble dialogue track</td>
+<td>0.21</td>
+</tr>
+<tr>
+<td>normalise loudness + mix</td>
+<td>1.09</td>
+</tr>
+<tr>
+<td>mux</td>
+<td>0.75</td>
+</tr>
+</tbody></table></div>
+<p>Per-region loudness would have to run a loudness measurement pass and a splice pass to replace
+two passes, and it moves a global gain into a per-region one — a correctness problem in
+exchange for at most one pass.</p>
+<p>Two other stages were free to fix and scale with the film:</p>
+<ul>
+<li><strong>extraction</strong> — two full decodes of the source on every run, and a regeneration needs the
+same two files;</li>
+<li><strong>stretch</strong> — one ffmpeg process per line, so 300 processes on a 300-line regeneration.</li>
+</ul>
+<p>So the milestone became: cache what scales with the film, and ship the command that shows a
+user where their time went. The decision is written up in <code>docs/architecture.md</code> under &quot;What a
+stage costs&quot; so the next person does not have to re-derive it.</p>
+<h2>2. What shipped</h2>
+<ul>
+<li><code>mix.extract_key()</code> + stage cache for the decoded audio, keyed on source content hash, rate
+and channels. <code>extract_mode</code> reports <code>reused</code> / <code>partial</code> / <code>rebuilt</code>.</li>
+<li><code>&lt;seg_id&gt;.placed.wav</code> in the segment store: the render after its window-specific atempo,
+keyed on the speed applied, checksummed, with its measured duration stored so reuse costs no
+<code>ffprobe</code> call. <code>placed_reused</code> counts them.</li>
+<li><code>explain.py</code> + <code>dubforge explain</code> + <code>dubforge_explain_job</code> (26 tools): which stages ran,
+where the seconds went, QC failures, and what one more edit would cost.</li>
+<li><code>work.rebuilt_stages</code> gained <code>extraction</code>, and <code>review.json</code> gained <code>extract_mode</code> and
+<code>placed_reused</code>.</li>
+</ul>
+<h2>3. Correctness evidence</h2>
+<ul>
+<li><code>test_a_second_run_does_not_decode_the_source_again</code> monkeypatches <code>extract_audio</code>, runs the
+same job twice, and asserts the second run calls it <strong>zero</strong> times.</li>
+<li><code>test_the_stretched_render_is_reused_when_the_window_is_unchanged</code> does the same for
+<code>stretch</code>, and asserts <code>placed_reused &gt;= 1</code>.</li>
+<li><code>test_a_changed_window_invalidates_the_placed_render</code> and <code>test_a_placed_record_without_a_checksum_is_a_miss</code>
+keep the cache honest: a different speed or a damaged artifact is a miss.</li>
+<li><code>test_explain_reads_the_review_rather_than_guessing</code> and the no-op variant assert the story
+matches the report, including <code>rebuilt_stages == []</code>.</li>
+</ul>
+<h2>4. Compatibility</h2>
+<ul>
+<li>No public name changed. <code>DubResult</code> gained <code>extract_mode</code> and <code>placed_reused</code>; <code>review.json</code>
+gained the matching <code>work</code> keys.</li>
+<li>Caches live under <code>&lt;workdir&gt;/cache/audio</code> and inside each job&#39;s <code>segments/</code>; a missing or
+corrupt entry is a miss. A 0.6.0 workspace keeps working and warms these caches on its next
+run.</li>
+<li><code>dubforge explain</code> is additive; it reads the same <code>review.json</code> that 0.4.0 introduced.</li>
+</ul>
+<h2>5. Verification (actually run)</h2>
+<pre><code>ruff check src tests scripts              clean
+ruff format --check src tests scripts     clean
+python -m pytest -q                       608 tests
+python scripts/gen_reference.py --check   current
+python -m dubforge doctor                 ok
+python scripts/ci_demo_check.py           passed
+python scripts/benchmark.py --sizes small measured
+python scripts/benchmark.py --regen       full run vs 0/1/5/10% edits
+python -m build + twine check             PASSED
+</code></pre>
+<h2>6. Benchmark (small clip, stub providers)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>case</th>
+<th>TTS</th>
+<th>separations</th>
+<th>reused renders</th>
+<th>bed</th>
+<th>dialogue</th>
+<th>mix</th>
+<th>mux</th>
+<th>wall</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>full run</td>
+<td>3</td>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+<td>assembled</td>
+<td>rebuilt</td>
+<td>rebuilt</td>
+<td>6.2 s</td>
+</tr>
+<tr>
+<td>regen, 0 edited</td>
+<td>0</td>
+<td>0</td>
+<td>3</td>
+<td>1</td>
+<td>reused</td>
+<td>reused</td>
+<td>reused</td>
+<td>2.3 s</td>
+</tr>
+<tr>
+<td>regen, 1 edited</td>
+<td>1</td>
+<td>0</td>
+<td>2</td>
+<td>1</td>
+<td>spliced</td>
+<td>rebuilt</td>
+<td>rebuilt</td>
+<td>4.3 s</td>
+</tr>
+</tbody></table></div>
+<p>Across the series: a no-op regeneration went 6.6 s (0.5.0) → 2.9 s (0.6.0) → 2.3 s (0.7.0),
+and the remaining wall clock is process startup and bookkeeping rather than media work.</p>
+<h2>7. Remaining limitations</h2>
+<ul>
+<li>A spliced dialogue still rebuilds the mix. The measured analysis says the trade is right at
+this stage size; a per-region gain model would change that, and is the honest next step only
+if the mix ever dominates a real film&#39;s regeneration.</li>
+<li>Word-level alignment is provider-dependent and unverified live; calibration has no measured
+samples.</li>
+<li>A no-op run is cheap, not free: ~2 s of startup on the demo.</li>
+</ul>
+<h2>8. Recommended next milestone</h2>
+<p>Live verification. Everything that remains on the honesty ledger is the same item: no adapter
+has been exercised against a real API. <code>scripts/verify_providers.py</code> is ready; the milestone is
+to run it with real keys, record the results in <code>docs/verification.json</code>, flip <code>verified</code> only
+where a row says <code>ok</code>, and then use that data to fill the calibration dataset with measured
+speech rates. It is the one thing that cannot be done from here, and it is worth more than
+another cache.</p>
+</article>
+    <footer class="foot">
+      <a href="https://github.com/chaudharyvivek1/dubforge/blob/main/docs/release-0.7.0.md">Edit docs/release-0.7.0.md on GitHub</a>
+      <span>·</span>
+      <a href="https://github.com/chaudharyvivek1/dubforge/tree/main/docs">All docs in the repository</a>
+    </footer>
+  </main>
+</div>
+<script src="site/site.js" defer></script>
+</body>
+</html>

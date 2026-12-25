@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Cost · dubforge</title>
+<meta name="description" content="Dub any video into any language — several AI providers in one pipeline that is held to the clock: one MCP server, one agent skill, swappable recognisers, translators, voices, separators and lip sync, and a QC report." />
+<link rel="stylesheet" href="site/site.css" />
+<script>try{var t=localStorage.getItem('docs-theme');document.documentElement.dataset.theme=(t==='light'||(!t&&matchMedia('(prefers-color-scheme: light)').matches))?'light':'dark';}catch(e){}</script>
+</head>
+<body data-page="cost">
+<header class="top">
+  <a class="brand" href="index.html"><span class="dot"></span>dubforge</a>
+  <span class="tagline">Any video, any language, in a voice that keeps its place in the timeline.</span>
+  <input id="q" type="search" placeholder="Filter pages…" aria-label="Filter pages" />
+  <a class="gh" href="https://github.com/chaudharyvivek1/dubforge" target="_blank" rel="noreferrer">GitHub ↗</a>
+  <button id="theme" type="button" aria-label="Toggle light and dark theme">◐</button>
+</header>
+<div class="layout">
+  <nav class="side" id="side"><div class="group" data-group="Home">
+  <p class="group-title">Home</p>
+  <ul><li><a href="docs-index.html" data-slug="docs-index">All pages</a></li><li><a href="index.html" data-slug="index">dubforge</a></li></ul>
+</div>
+<div class="group" data-group="docs">
+  <p class="group-title">Docs</p>
+  <ul><li><a href="architecture.html" data-slug="architecture">Architecture</a></li><li><a href="assessment.html" data-slug="assessment">Assessment: architecture, features and roadmap</a></li><li><a href="calibration.html" data-slug="calibration">Speech-rate calibration</a></li><li><a href="cli.html" data-slug="cli">CLI reference</a></li><li><a href="configuration.html" data-slug="configuration">Configuration reference</a></li><li><a href="cost.html" data-slug="cost">Cost</a></li><li><a href="languages.html" data-slug="languages">Languages</a></li><li><a href="mcp-tools.html" data-slug="mcp-tools">MCP tool reference</a></li><li><a href="platforms.html" data-slug="platforms">Platforms</a></li><li><a href="providers.html" data-slug="providers">Providers</a></li><li><a href="qc-inventory.html" data-slug="qc-inventory">QC check inventory</a></li><li><a href="quality.html" data-slug="quality">Quality</a></li><li><a href="release-0-2-0.html" data-slug="release-0-2-0">0.2.0 release checklist</a></li><li><a href="release-0-2-1.html" data-slug="release-0-2-1">0.2.1 release checklist</a></li><li><a href="release-0-3-0.html" data-slug="release-0-3-0">0.3.0 release checklist</a></li><li><a href="release-0-4-0.html" data-slug="release-0-4-0">0.4.0 release checklist</a></li><li><a href="release-0-5-0.html" data-slug="release-0-5-0">0.5.0 release checklist</a></li><li><a href="release-0-6-0.html" data-slug="release-0-6-0">0.6.0 release checklist</a></li><li><a href="release-0-7-0.html" data-slug="release-0-7-0">0.7.0 release checklist</a></li><li><a href="release-0-8-0.html" data-slug="release-0-8-0">0.8.0 release checklist</a></li><li><a href="release-0-9-0.html" data-slug="release-0-9-0">0.9.0 release checklist</a></li><li><a href="release-0-9-1.html" data-slug="release-0-9-1">0.9.1 release checklist</a></li><li><a href="release-0-9-2.html" data-slug="release-0-9-2">0.9.2 release checklist</a></li><li><a href="school.html" data-slug="school">Running it in a school</a></li><li><a href="security.html" data-slug="security">Security, consent and data</a></li><li><a href="verification.html" data-slug="verification">Live verification: the procedure, the record, and what it is worth</a></li></ul>
+</div></nav>
+  <main class="content">
+    <p class="crumbs"><a href="index.html">dubforge</a> / docs</p>
+<article class="md"><h1>Cost</h1>
+<p><code>dubforge plan video.mp4 --to hi</code> estimates the bill before anything is spent, from
+the table in <code>src/dubforge/pricing.py</code>. Every number below is a <strong>list price read
+from the vendor&#39;s own pricing page in November 2026</strong>, before taxes and volume deals.
+Prices change; treat them as estimates to re-check, not as a quote.</p>
+<h2>Speech recognition — per audio minute</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Provider</th>
+<th>Model</th>
+<th>USD / min</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>groq</code></td>
+<td>whisper-large-v3-turbo</td>
+<td>0.00067</td>
+<td>groq.com/pricing</td>
+</tr>
+<tr>
+<td><code>openai</code></td>
+<td>gpt-4o-mini-transcribe</td>
+<td>0.0030</td>
+<td>openai.com/api/pricing</td>
+</tr>
+<tr>
+<td><code>elevenlabs</code></td>
+<td>Scribe v2</td>
+<td>0.0037</td>
+<td>elevenlabs.io/pricing</td>
+</tr>
+<tr>
+<td><code>deepgram</code></td>
+<td>Nova-3 pre-recorded</td>
+<td>0.0043</td>
+<td>deepgram.com/pricing</td>
+</tr>
+<tr>
+<td><code>openai</code></td>
+<td>whisper-1</td>
+<td>0.0060</td>
+<td>openai.com/api/pricing</td>
+</tr>
+<tr>
+<td><code>faster_whisper</code></td>
+<td>local</td>
+<td>0</td>
+<td>your hardware</td>
+</tr>
+</tbody></table></div>
+<p>Recognition is the cheapest part of a dub and the one where the cheap option is often
+the better one: Groq&#39;s turbo model is ~9× cheaper than Whisper-1 and usually as
+accurate. Pay for Deepgram when you need <strong>diarisation</strong>, which is worth the money
+because it is what keeps two actors from sharing one voice.</p>
+<h2>Voice — per 1,000 characters</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Provider</th>
+<th>Model</th>
+<th>USD / 1k chars</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>edge_tts</code></td>
+<td>free endpoint</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>openai</code></td>
+<td>tts-1</td>
+<td>0.015</td>
+</tr>
+<tr>
+<td><code>google</code></td>
+<td>Neural2</td>
+<td>0.016</td>
+</tr>
+<tr>
+<td><code>deepgram</code></td>
+<td>Aura-2</td>
+<td>0.030</td>
+</tr>
+<tr>
+<td><code>elevenlabs</code></td>
+<td>Flash v2.5</td>
+<td>0.040</td>
+</tr>
+<tr>
+<td><code>elevenlabs</code></td>
+<td>Multilingual v2</td>
+<td>0.080</td>
+</tr>
+<tr>
+<td><code>sarvam</code></td>
+<td>Bulbul v2</td>
+<td>see dashboard (not published as a list rate at the time of writing)</td>
+</tr>
+</tbody></table></div>
+<p><strong>The voice is the bill.</strong> A 10-minute video is roughly 9,000 characters of speech, so
+ElevenLabs Multilingual v2 is ~$0.72 per 10 minutes of finished audio — but a
+conversation-heavy 10 minutes is more like 14,000 characters, and a re-render doubles
+it. Budget from characters, which <code>plan</code> reports, not from minutes.</p>
+<h2>Translation</h2>
+<p>LLMs bill per token, and a dubbing script is small: 10 minutes of dialogue is about
+1,400 words in, 1,700 out. On current mid-tier pricing that is cents. <code>plan</code> reports
+an estimate and marks it as a rough guess — the token counts are the vendor&#39;s, not
+ours.</p>
+<h2>For comparison: end-to-end dubbing APIs</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Service</th>
+<th>USD / source minute</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>ElevenLabs Dubbing v1</td>
+<td>0.33 (watermark) / 0.50 (none)</td>
+<td>29 languages, automatic speaker detection</td>
+</tr>
+<tr>
+<td>ElevenLabs Dubbing v2</td>
+<td>2.20</td>
+<td>90+ languages, voice and emotion preserved</td>
+</tr>
+<tr>
+<td>Azure Video Translation</td>
+<td>~0.33</td>
+<td>$5/hour input + $15/hour output, standard voice</td>
+</tr>
+</tbody></table></div>
+<p>Ten minutes: <strong>$5.00</strong> on Dubbing v1, <strong>$22</strong> on v2, <strong>~$3.30</strong> on Azure.</p>
+<h2>Worked example — 10-minute lecture, English → Hindi</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Choice</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Recognition</td>
+<td>Groq whisper-turbo, 10 min</td>
+<td>$0.007</td>
+</tr>
+<tr>
+<td>Diarisation</td>
+<td>(not needed, single speaker)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Translation</td>
+<td>one LLM pass + one rewrite pass, ~14k chars</td>
+<td>~$0.02</td>
+</tr>
+<tr>
+<td>Voice</td>
+<td>ElevenLabs Multilingual v2, 9k chars</td>
+<td>$0.72</td>
+</tr>
+<tr>
+<td>Separation</td>
+<td><code>ffmpeg_center</code></td>
+<td>$0</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td></td>
+<td><strong>≈ $0.75</strong></td>
+</tr>
+</tbody></table></div>
+<p>The same run with <code>edge_tts</code> instead of ElevenLabs is <strong>≈ $0.03</strong>, and with
+<code>faster_whisper</code> + <code>ollama</code> + <code>edge_tts</code> it is <strong>$0.00</strong> — slower and less natural,
+but free and entirely offline.</p>
+<h2>How to cut the bill without wrecking the dub</h2>
+<ol>
+<li><strong>Recognise once.</strong> The transcript is cached by file fingerprint + provider +
+model. Re-running with a different translator or voice costs nothing for ASR.</li>
+<li><strong>Translate twice, synthesise once.</strong> Spend the rewrite rounds on text; every
+avoided re-render is the expensive stage.</li>
+<li><strong>Fix lines before you voice them.</strong> Edit <code>transcript.dub.json</code>, then re-run with
+<code>--transcript</code>. Hand-fixing ten bad lines costs minutes; re-running a full dub to
+fix ten bad lines costs the whole bill again.</li>
+<li><strong>Preview cheaply.</strong> Run the first 2 minutes with <code>edge_tts</code> to check the
+translation and timing, then render the full thing on ElevenLabs.</li>
+<li><strong>Use <code>--dry-run</code> in CI.</strong> It resolves providers and prints the estimate without
+touching an API.</li>
+<li><strong>Prefer <code>stretch</code> over <code>rewrite</code></strong> for short overruns: atempo is free, a rewrite
+pass is tokens. The default 1.15× cap is a reasonable place to draw that line.</li>
+</ol>
+<h2>What is never charged by dubforge</h2>
+<p>The tool itself is MIT and free. There is no proxy, no account, no telemetry: your
+keys go straight to the vendor from your machine, and nothing is uploaded anywhere
+except the audio or text a provider needs to do its job. If a stage runs locally
+(<code>faster_whisper</code>, <code>demucs</code>, <code>ollama</code>, <code>edge_tts</code>), no network call is made for it at
+all.</p>
+</article>
+    <footer class="foot">
+      <a href="https://github.com/chaudharyvivek1/dubforge/blob/main/docs/cost.md">Edit docs/cost.md on GitHub</a>
+      <span>·</span>
+      <a href="https://github.com/chaudharyvivek1/dubforge/tree/main/docs">All docs in the repository</a>
+    </footer>
+  </main>
+</div>
+<script src="site/site.js" defer></script>
+</body>
+</html>

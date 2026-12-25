@@ -1,0 +1,11 @@
+{
+  "name": "dubforge",
+  "tagline": "Any video, any language, in a voice that keeps its place in the timeline.",
+  "description": "Dub any video into any language \u2014 several AI providers in one pipeline that is held to the clock: one MCP server, one agent skill, swappable recognisers, translators, voices, separators and lip sync, and a QC report.",
+  "repo": "chaudharyvivek1/dubforge",
+  "accent": "#a855f7",
+  "language": "Python",
+  "license": "MIT",
+  "maxDepth": 2,
+  "maxPages": 80
+}

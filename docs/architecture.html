@@ -1,0 +1,645 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Architecture · dubforge</title>
+<meta name="description" content="Dub any video into any language — several AI providers in one pipeline that is held to the clock: one MCP server, one agent skill, swappable recognisers, translators, voices, separators and lip sync, and a QC report." />
+<link rel="stylesheet" href="site/site.css" />
+<script>try{var t=localStorage.getItem('docs-theme');document.documentElement.dataset.theme=(t==='light'||(!t&&matchMedia('(prefers-color-scheme: light)').matches))?'light':'dark';}catch(e){}</script>
+</head>
+<body data-page="architecture">
+<header class="top">
+  <a class="brand" href="index.html"><span class="dot"></span>dubforge</a>
+  <span class="tagline">Any video, any language, in a voice that keeps its place in the timeline.</span>
+  <input id="q" type="search" placeholder="Filter pages…" aria-label="Filter pages" />
+  <a class="gh" href="https://github.com/chaudharyvivek1/dubforge" target="_blank" rel="noreferrer">GitHub ↗</a>
+  <button id="theme" type="button" aria-label="Toggle light and dark theme">◐</button>
+</header>
+<div class="layout">
+  <nav class="side" id="side"><div class="group" data-group="Home">
+  <p class="group-title">Home</p>
+  <ul><li><a href="docs-index.html" data-slug="docs-index">All pages</a></li><li><a href="index.html" data-slug="index">dubforge</a></li></ul>
+</div>
+<div class="group" data-group="docs">
+  <p class="group-title">Docs</p>
+  <ul><li><a href="architecture.html" data-slug="architecture">Architecture</a></li><li><a href="assessment.html" data-slug="assessment">Assessment: architecture, features and roadmap</a></li><li><a href="calibration.html" data-slug="calibration">Speech-rate calibration</a></li><li><a href="cli.html" data-slug="cli">CLI reference</a></li><li><a href="configuration.html" data-slug="configuration">Configuration reference</a></li><li><a href="cost.html" data-slug="cost">Cost</a></li><li><a href="languages.html" data-slug="languages">Languages</a></li><li><a href="mcp-tools.html" data-slug="mcp-tools">MCP tool reference</a></li><li><a href="platforms.html" data-slug="platforms">Platforms</a></li><li><a href="providers.html" data-slug="providers">Providers</a></li><li><a href="qc-inventory.html" data-slug="qc-inventory">QC check inventory</a></li><li><a href="quality.html" data-slug="quality">Quality</a></li><li><a href="release-0-2-0.html" data-slug="release-0-2-0">0.2.0 release checklist</a></li><li><a href="release-0-2-1.html" data-slug="release-0-2-1">0.2.1 release checklist</a></li><li><a href="release-0-3-0.html" data-slug="release-0-3-0">0.3.0 release checklist</a></li><li><a href="release-0-4-0.html" data-slug="release-0-4-0">0.4.0 release checklist</a></li><li><a href="release-0-5-0.html" data-slug="release-0-5-0">0.5.0 release checklist</a></li><li><a href="release-0-6-0.html" data-slug="release-0-6-0">0.6.0 release checklist</a></li><li><a href="release-0-7-0.html" data-slug="release-0-7-0">0.7.0 release checklist</a></li><li><a href="release-0-8-0.html" data-slug="release-0-8-0">0.8.0 release checklist</a></li><li><a href="release-0-9-0.html" data-slug="release-0-9-0">0.9.0 release checklist</a></li><li><a href="release-0-9-1.html" data-slug="release-0-9-1">0.9.1 release checklist</a></li><li><a href="release-0-9-2.html" data-slug="release-0-9-2">0.9.2 release checklist</a></li><li><a href="school.html" data-slug="school">Running it in a school</a></li><li><a href="security.html" data-slug="security">Security, consent and data</a></li><li><a href="verification.html" data-slug="verification">Live verification: the procedure, the record, and what it is worth</a></li></ul>
+</div></nav>
+  <main class="content">
+    <p class="crumbs"><a href="index.html">dubforge</a> / docs</p>
+<article class="md"><h1>Architecture</h1>
+<p>dubforge is a linear pipeline of swappable stages with one shared data model. The
+reason it is not a single API call is that the failures are independent: a perfect
+translation with bad timings is unusable, and perfect timings with the music gone is
+unusable. Each stage exists to remove one specific way a dub goes wrong, and each
+one can be replaced without touching the others.</p>
+<pre><code>                     ┌──────────────────────────────────────────────┐
+ source media ──────►│ ffmpeg.probe → MediaInfo                     │
+                     └───────────────┬──────────────────────────────┘
+                                     │
+        ┌────────────────────────────┼─────────────────────────────┐
+        ▼                            ▼                             ▼
+  source16.wav (ASR)          source48.wav (bed)             picture (untouched)
+        │                            │
+        │                            ▼
+        │                    Separator → bed.wav
+        ▼
+  ASRProvider.transcribe ──► Transcript{ Segment[] with Word[] }
+        │
+        ▼
+  timeline.windows() ──────► every segment gets `window` seconds
+        │
+        ▼
+  Translator.translate() ──► target_text per segment
+        │
+        ▼
+  fit.needs_rewrite() ─────► Translator.translate(instructions=…) ×N
+        │
+        ▼
+  TTSProvider.synthesize() ─► tts/NNNNN.wav  → atempo to the window
+        │
+        ▼
+  ffmpeg.assemble_dub() ───► dub.wav (timed placement, mixed not concatenated)
+        │
+        ▼
+  ffmpeg.loudnorm() ───────► dub_norm.wav
+        │
+        ▼
+  ffmpeg.duck_and_mix() ───► mix.wav (dub + ducked bed)
+        │
+        ▼
+  ffmpeg.mux() ────────────► out.mp4 (video stream-copied)
+        │
+        ▼
+  qc.report() ─────────────► qc.json + report.md + 4 subtitle files
+</code></pre>
+<h2>The data model</h2>
+<p>Three dataclasses carry everything, and all of them serialise to JSON:</p>
+<ul>
+<li><code>Word(start, end, text, speaker?, confidence?)</code> — what the recogniser returned.</li>
+<li><code>Segment(index, start, end, text, speaker, words[], target_text, voice, window, raw_duration, rendered_duration, speed, rewrites, notes[])</code> — one line of dialogue
+and everything learned about it. <code>Segment.speech</code> is the translation when there is
+one, the source otherwise, which is what every downstream stage speaks.</li>
+<li><code>Transcript(segments[], language, provider, speakers[], duration, notes[])</code> —
+written to <code>transcript.dub.json</code>, reusable as input via <code>--transcript</code>.</li>
+</ul>
+<p>Nothing in the pipeline passes audio buffers around. Every stage takes a path and
+returns a path, which is why a run can be interrupted, resumed from the work
+directory, and debugged with <code>ffplay</code>.</p>
+<h2>Stage by stage</h2>
+<h3>1. Probe and decode</h3>
+<p><code>ffmpeg.probe</code> parses the <code>ffmpeg -i</code> banner rather than depending on ffprobe, so a
+single static binary is enough. Two audio extractions: 16 kHz mono for the
+recogniser (what every ASR API wants, and 10× smaller to upload) and 48 kHz stereo
+for the bed.</p>
+<h3>2. Separation</h3>
+<p><code>Separator.separate(audio, out_dir) → (dialogue|None, bed|None)</code>. <code>demucs</code> runs the
+real two-stem model. <code>ffmpeg_center</code> does a mid/side split, which is instant and
+works surprisingly well on broadcast material because dialogue is centre-panned —
+it is also honest about failing on mono sources, where it returns no bed and the run
+continues with a warning.</p>
+<h3>3. Recognition</h3>
+<p><code>ASRProvider.transcribe(audio, language, diarize) → Transcript</code>. Word timings are
+required wherever the vendor has them: <code>timeline.merge_words</code> breaks on a silence
+longer than 0.7 s, on sentence punctuation once the line is long enough to be a
+sentence, on a speaker change, and always before 12 s / 240 characters. The result
+is sentences a person would say in one breath, which is the unit a dub is built on.</p>
+<h3>4. The clock</h3>
+<p><code>timeline.windows(segments, total_duration, tail_gap)</code> gives every segment the
+seconds between its own start and the start of the next line, minus a small tail
+gap. A line may spill into the silence after it, never into the next line.</p>
+<p><code>fit.py</code> then converts that window into a character budget using a per-language
+characters-per-second constant, and classifies the translation:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>ratio (estimated ÷ window)</th>
+<th>verdict</th>
+<th>action</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>≤ 1.0</td>
+<td><code>ok</code></td>
+<td>nothing; a short line gets a pause</td>
+</tr>
+<tr>
+<td>1.0 – <code>max_speed</code> (1.15)</td>
+<td><code>stretch</code></td>
+<td>atempo, pitch preserved</td>
+</tr>
+<tr>
+<td>&gt; <code>max_speed</code></td>
+<td><code>rewrite</code></td>
+<td>back to the translator with a character limit</td>
+</tr>
+</tbody></table></div>
+<h3>5. Translation and the rewrite loop</h3>
+<p><code>Translator.translate(segments, source, target, glossary, instructions, context)</code>.
+<code>instructions</code> maps a segment index to a constraint sentence — the character budget
+and the reason. The loop runs <code>--rewrite-rounds</code> times (2 by default) and stops
+early if the vendor cannot shorten (DeepL, Sarvam Mayura), recording a warning
+instead of spinning.</p>
+<h3>6. Voices</h3>
+<p><code>timeline.map_voices(speakers, pool, fallback)</code> assigns one voice per speaker, in
+order, reusing only when there are more speakers than voices. <code>--voice-map</code> overrides
+per speaker. The mapping is written into every segment, so QC can check that no
+speaker changed voice halfway through.</p>
+<h3>7. Synthesis and fitting</h3>
+<p>One line, one request, one file. A failed line is a warning, not a dead run. If the
+rendered line is longer than its window by more than 2%, <code>ffmpeg.stretch</code> applies
+<code>atempo</code> (a chain of 0.5–2.0 stages, so any factor works) capped at <code>--max-speed</code>.
+The applied factor is recorded per segment and checked in QC.</p>
+<h3>8. Assembly</h3>
+<p><code>ffmpeg.assemble_dub(clips, total)</code> places each clip with <code>adelay</code> and mixes with
+<code>amix normalize=0</code> — placed, not concatenated, so one long line overlaps the gap
+after it instead of pushing every later line out of sync. Chunks of 48 clips keep
+the filter graph manageable on a feature-length file.</p>
+<h3>9. Mix</h3>
+<p><code>loudnorm</code> to <code>-16 LUFS</code> (streaming standard, and loud enough for a phone speaker),
+then <code>sidechaincompress</code> on the bed keyed from the dub: the music dips only while
+someone is talking, and comes back in the pauses.</p>
+<h3>10. Mux</h3>
+<p><code>-c:v copy</code>. The picture is never re-encoded, so there is no generation loss and no
+long encode: a 40-minute video is muxed in seconds.</p>
+<h3>11. QC</h3>
+<p><code>qc.report</code> writes twenty-three checks (plus <code>multiple_audio_tracks</code> when the source has more than one audio stream) and a metrics block. <code>ok</code> is false if any check with
+severity <code>fail</code> fails, and the CLI then exits 1. See
+<a href="quality.html#the-checks">quality.md</a>.</p>
+<h2>Jobs (0.2.0, hardened in 0.2.1)</h2>
+<pre><code>&lt;workdir&gt;/
+  registry/&lt;job-id&gt;.json          one document per job, atomic writes
+  jobs/&lt;stem&gt;-&lt;pathhash&gt;/         the job&#39;s workspace (see below)
+</code></pre>
+<pre><code>queued ──► validating ──► processing ──► quality_check ──► completed
+                                │
+                                ├──► failed        (an error was raised)
+                                ├──► cancelled     (a caller asked it to stop)
+                                └──► interrupted   (its process died; derived, never guessed)
+</code></pre>
+<p>The design decisions worth knowing:</p>
+<ul>
+<li><strong>A job is a file, not a row.</strong> No database, no broker, no daemon. <code>JobStore</code> reads and
+writes JSON atomically; <code>JobRunner</code> is a bounded thread pool. A restart is recovered by
+reconciling <code>processing</code> jobs against their pid and heartbeat.</li>
+<li><strong>The job id is the request.</strong> <code>&lt;stem&gt;-&lt;pathhash&gt;-&lt;requesthash&gt;</code>: the path hash keeps the
+workspace identity, the request hash covers everything that changes the result (languages,
+providers, models, voices, glossary, context, mix and timing settings) and nothing that
+does not (<code>workdir</code>, <code>cache</code>, logging). So one video can have a Hindi job and a Tamil job at
+once, an identical request deduplicates, and a different voice never inherits an old
+output. Ids from 0.2.0 still load.</li>
+<li><strong>Ownership is a claim file.</strong> Created with <code>O_EXCL</code>, holding a token, pid, host and start
+time. <code>update(token=…)</code> refuses a worker that lost it; <code>heartbeat()</code> and <code>release()</code> are
+owner-only. A claim from a dead process is reclaimed; a live one is never stolen.</li>
+<li><strong>Liveness is a pid <em>and</em> a heartbeat.</strong> The worker refreshes the heartbeat on a timer
+(<code>job_heartbeat_interval_s</code>), because a provider call can legitimately take minutes. On
+the same host a live pid wins over a stale heartbeat; where a pid cannot be probed
+(Windows) or the worker is elsewhere, the heartbeat decides (<code>job_heartbeat_stale_s</code>). A
+heartbeat from the future counts as fresh, so clock skew cannot look like death.</li>
+<li><strong>Attempts are recorded, not inferred.</strong> <code>retry</code> increments <code>attempts</code>, appends to
+<code>attempt_history</code> (bounded to 50), clears the previous attempt&#39;s result fields and re-runs
+the request snapshot stored with the job.</li>
+<li><strong><code>interrupted</code> is derived, not stored hopefully.</strong> A job with a dead pid (or a stale
+heartbeat, which is all Windows allows) becomes <code>interrupted</code> on read. It is never
+reported as completed.</li>
+<li><strong>Cancellation is cooperative.</strong> <code>pipeline.dub(cancel=…)</code> is consulted between stages
+and before every paid call. An ffmpeg run in progress is not killed; the next boundary
+is the next line of dialogue at worst. This is stated in the tool output rather than
+promised away.</li>
+<li><strong>Duplicate execution is refused in-process</strong> by the runner&#39;s in-flight set and across
+processes by the claim file — verified with a real subprocess in the tests.</li>
+<li><strong>Illegal transitions are refused.</strong> <code>TRANSITIONS</code> is enforced by the store; a terminal
+job cannot become active again except through <code>retry</code>.</li>
+<li><strong>Retries are operation-aware.</strong> A 429/5xx answer is retried; a network failure is retried
+only when the call is idempotent or carries a vendor-documented idempotency key. Otherwise
+the error is <code>kind=&quot;ambiguous&quot;</code> and says the request may have been billed.</li>
+</ul>
+<h2>What a re-run reuses, and what it always rebuilds (0.4.0)</h2>
+<p>Regenerating five lines of a 300-line film does <strong>not</strong> mean five lines of work. The honest
+table:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>stage</th>
+<th>reused?</th>
+<th>why</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>source hashing</td>
+<td>memoised per process</td>
+<td>identity, not output</td>
+</tr>
+<tr>
+<td>probe / extraction</td>
+<td>no</td>
+<td>one decode pass, cheap</td>
+</tr>
+<tr>
+<td>separation (the bed)</td>
+<td><strong>yes</strong>, if the source and separator match</td>
+<td>the expensive local stage, and it does not depend on dialogue</td>
+</tr>
+<tr>
+<td>transcription</td>
+<td><strong>yes</strong>, from the transcript cache or a supplied file</td>
+<td>keyed on the source content</td>
+</tr>
+<tr>
+<td>translation</td>
+<td>skipped in a regeneration</td>
+<td>the edits are the translation</td>
+</tr>
+<tr>
+<td>TTS renders</td>
+<td><strong>yes</strong>, per line, by fingerprint</td>
+<td>unchanged text and voice</td>
+</tr>
+<tr>
+<td>stretch to window</td>
+<td>no</td>
+<td>depends on the window, which neighbours change; milliseconds</td>
+</tr>
+<tr>
+<td>dialogue track assembly</td>
+<td><strong>spliced</strong> when only some lines changed, <strong>reused</strong> when none did, assembled otherwise</td>
+<td>only the changed lines&#39; own ranges are muted and re-mixed; an overlap forces a full assembly</td>
+</tr>
+<tr>
+<td>loudness normalisation</td>
+<td><strong>yes</strong>, if the dialogue and mix settings are unchanged</td>
+<td>it is a global gain, so its key includes the dialogue&#39;s hash</td>
+</tr>
+<tr>
+<td>ducking + mix</td>
+<td><strong>yes</strong>, under the same key</td>
+<td>the envelope follows the dialogue; if the dialogue&#39;s bytes changed, the mix is rebuilt</td>
+</tr>
+<tr>
+<td>mux</td>
+<td><strong>yes</strong>, if the mix, source and bitrate are unchanged</td>
+<td>content-addressed, so a re-run copies a validated file instead of encoding</td>
+</tr>
+<tr>
+<td>decoded audio</td>
+<td><strong>yes</strong>, keyed on source content + rate + channels (0.7.0)</td>
+<td>two decode passes over the film</td>
+</tr>
+<tr>
+<td>stretched render</td>
+<td><strong>yes</strong>, keyed on the raw render + the speed applied (0.7.0)</td>
+<td>one ffmpeg process per line</td>
+</tr>
+<tr>
+<td>QC and the report</td>
+<td>no</td>
+<td>they are the record of the run</td>
+</tr>
+</tbody></table></div>
+<p><code>review.json</code> carries this as data: <code>work.reused_renders</code>, <code>work.rendered_segments</code>,
+<code>work.stems_reused</code>, <code>work.cache_hit_ratio</code>, <code>work.rebuilt_stages</code> and per-stage seconds.</p>
+<h2>Splicing, precisely (0.5.0)</h2>
+<p>The dialogue track is kept with a manifest of every line&#39;s placement. A regeneration mutes
+<code>[start, start + rendered_duration]</code> for each changed line and mixes the new render in at the
+same start, in one ffmpeg pass:</p>
+<pre><code>[0:a] volume=enable=&#39;between(t,S1,E1)&#39;:volume=0, volume=enable=&#39;between(t,S2,E2)&#39;:volume=0 [base];
+[1:a] adelay=ms1 [n1]; [2:a] adelay=ms2 [n2];
+[base][n1][n2] amix=inputs=3:normalize=0, apad [mix]
+</code></pre>
+<p>Three things make it safe rather than clever:</p>
+<ul>
+<li>the muted range is the line&#39;s <strong>own</strong> extent, never its window — a window can include a
+neighbour&#39;s audio when two people talk over each other;</li>
+<li>if a changed line overlaps another, the splice is refused and the track is assembled from
+scratch, because zeroing a shared range would delete the other speaker;</li>
+<li>the track carries a SHA-256, so a truncated or replaced file is a miss rather than a splice
+onto the wrong audio.</li>
+</ul>
+<p><code>tests/test_dialogue_splice.py::test_a_splice_equals_a_full_rebuild</code> compares the spliced
+result against a from-scratch rebuild sample by sample (tolerance 1%), because an optimisation
+that changes the mix is not an optimisation.</p>
+<h2>The reuse ladder, and where it stops (0.6.0)</h2>
+<p>Each stage is cached against exactly the inputs that determine it, so a hit means &quot;the input
+is identical&quot;, not &quot;the input is probably similar&quot;:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>stage</th>
+<th>key</th>
+<th>what a hit skips</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>TTS render</td>
+<td>text, voice, provider, model, language, style, emotion, sample rate</td>
+<td>the paid call</td>
+</tr>
+<tr>
+<td>bed</td>
+<td>source content hash, separator, model, keep-background, sample rate</td>
+<td>separation</td>
+</tr>
+<tr>
+<td>dialogue track</td>
+<td>per-line clip hashes + starts (manifest), track SHA-256</td>
+<td>the assembly passes</td>
+</tr>
+<tr>
+<td>mix</td>
+<td>dialogue hash, bed hash, gains, duck, loudness target, true peak, runtime, rate</td>
+<td>loudnorm, ducking, mix</td>
+</tr>
+<tr>
+<td>mux</td>
+<td>mix hash, source hash, bitrate, has-video</td>
+<td>the audio encode</td>
+</tr>
+</tbody></table></div>
+<p><strong>Where it stops, and why.</strong> The mix is <em>not</em> reused when the dialogue was spliced. Loudness
+normalisation applies one gain to the whole track; a changed line moves that gain, and every
+untouched region moves with it. Splicing the mix would produce a file that is not the file the
+settings ask for. So a splice rebuilds the mix, the report says <code>mix_mode: &quot;rebuilt&quot;</code>, and the
+saving that remains is the TTS calls and the assembly.</p>
+<p>That asymmetry is deliberate and tested: <code>test_a_spliced_dialogue_always_rebuilds_the_mix</code>
+fails if someone &quot;optimises&quot; it later.</p>
+<h2>What a stage costs, and why this release fixed extraction instead of the mix (0.7.0)</h2>
+<p>Measured on the 9-second demo, one full run, per stage:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>stage</th>
+<th>seconds</th>
+<th>what makes it rerun</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>extract 16 kHz mono</td>
+<td>0.14</td>
+<td>always, before 0.7.0 — now keyed on source content + format</td>
+</tr>
+<tr>
+<td>extract 48 kHz stereo</td>
+<td>0.19</td>
+<td>same</td>
+</tr>
+<tr>
+<td>separate stems</td>
+<td>0.21</td>
+<td>source or separator changed</td>
+</tr>
+<tr>
+<td>transcribe</td>
+<td>0.21</td>
+<td>source content changed</td>
+</tr>
+<tr>
+<td>synthesise</td>
+<td>1.03</td>
+<td>text, voice, provider, model, language, style, emotion, rate</td>
+</tr>
+<tr>
+<td>stretch to window</td>
+<td>~0.1 per line</td>
+<td>the window, i.e. a neighbour&#39;s timing</td>
+</tr>
+<tr>
+<td>assemble dialogue track</td>
+<td>0.21</td>
+<td>more than one line changed, or an overlap</td>
+</tr>
+<tr>
+<td>normalise loudness</td>
+<td>0.79</td>
+<td>the dialogue&#39;s bytes</td>
+</tr>
+<tr>
+<td>mix with bed</td>
+<td>0.30</td>
+<td>the dialogue&#39;s bytes, or the mix settings</td>
+</tr>
+<tr>
+<td>mux</td>
+<td>0.75</td>
+<td>the mix&#39;s bytes, or the bitrate</td>
+</tr>
+</tbody></table></div>
+<p>The 0.6.0 note proposed reusing the mix outside edited windows (per-region loudness). Measured
+first, that idea is weak: the mix is two passes (0.79 + 0.30), and doing it per region needs a
+loudness measurement pass plus a splice pass, so it saves at most one pass — while introducing
+a correctness problem, because the loudness gain is a function of the whole track.</p>
+<p>Extraction, by contrast, was <strong>two full decodes of the film</strong> (0.33 s here, minutes on a real
+one) and the stretch was <strong>one process per line</strong> (300 processes on a 300-line film). Those
+were both free to fix and both scale with the film. So 0.7.0 cached extraction and placement,
+and left the mix rebuild alone on purpose.</p>
+<p>The general rule this encodes: <strong>optimise the stages that scale with the film, not the ones
+that scale with the edit.</strong> A regeneration&#39;s cost is (fixed work) + (per-line work) + (per-minute
+work); the third is the one that hurts.</p>
+<h2>Reading a run&#39;s cost (0.6.0)</h2>
+<p><code>review.json</code> → <code>work</code>:</p>
+<pre><code class="language-json">{
+  &quot;reused_renders&quot;: 3, &quot;rendered_segments&quot;: 0,
+  &quot;stems_reused&quot;: 1, &quot;stems_rendered&quot;: 0,
+  &quot;cache_hit_ratio&quot;: 1.0,
+  &quot;dialogue_mode&quot;: &quot;reused&quot;, &quot;mix_mode&quot;: &quot;reused&quot;, &quot;mux_mode&quot;: &quot;reused&quot;,
+  &quot;rebuilt_stages&quot;: [],
+  &quot;stage_seconds&quot;: {&quot;synthesise&quot;: 0.43, &quot;transcribe&quot;: 0.21},
+  &quot;total_stage_seconds&quot;: 0.88,
+  &quot;slowest_stage&quot;: &quot;synthesise&quot;, &quot;slowest_seconds&quot;: 0.43
+}
+</code></pre>
+<p><code>rebuilt_stages</code> is derived from the modes, not hardcoded — a hardcoded list is how 0.4.0
+ended up claiming a stage it had not run.</p>
+<h2>Explaining a run (0.7.0)</h2>
+<p><code>dubforge explain &lt;job-id&gt;</code> reads <code>review.json</code> and answers the only question a user has after
+a regeneration: <em>what did that cost, and what would one more edit cost?</em></p>
+<pre><code>$ dubforge explain lecture-a1b2c3d4
+job lecture-a1b2c3d4  (completed, QC failed)
+  lines     3  (3 reused, 0 rendered, 1 placed from cache)
+
+  what ran
+    extracted audio   reused
+    separated bed     reused
+    dialogue track    reused
+    mix               reused
+    mux               reused
+    rebuilt           nothing — every stage was reused
+
+  where the time went
+      0.38s    86%  synthesise
+      0.20s    45%  transcribe
+</code></pre>
+<p>The &quot;if you edit one more line&quot; table is <code>explain.NEXT_EDIT</code> in code, so the command and this
+page cannot disagree. The command never prints a number it did not read: a job without a
+<code>review.json</code> gets the reason, not a table of zeroes.</p>
+<h2>Publishing an output (0.4.0)</h2>
+<p>The mux writes <code>&lt;name&gt;.partial&lt;ext&gt;</code>, the result is probed (readable, audio present, video
+kept, duration within 5 s of the source), and only then is it moved onto the destination with
+<code>os.replace</code>. A failure deletes the partial and leaves the previous output exactly as it was.
+Replacing an existing file requires <code>--overwrite</code>; without it the run stops and says so.</p>
+<h2>Job identity (0.4.0)</h2>
+<p><code>jobs.source_fingerprint()</code> streams a SHA-256 of the source and appends its size. The hash is
+memoised per <code>(path, size, mtime_ns)</code> for the life of the process, so a submit hashes once and
+retry, plan and the id reuse it. A rename keeps the identity (content is the identity); a byte
+change does not. <code>REQUEST_FIELDS</code> covers what changes the artifact — including <code>retranslate</code>,
+<code>lipsync</code> and <code>separator</code> — and deliberately excludes limits, logging and local paths. A
+supplied transcript enters the identity as a hash of its bytes, never as a path.</p>
+<h2>Recovery after a real crash (measured)</h2>
+<p>A worker that dies mid-job is detected by its heartbeat, not by its process. Measured on
+0.9.1 by killing a worker with <code>SIGKILL</code> while it held a claim:</p>
+<ul>
+<li><strong>immediately after the kill</strong>, a fresh <code>JobStore</code> still reports the job <code>processing</code> — correct,
+because a job that has been silent for 0.2 s is not dead;</li>
+<li><strong>once the heartbeat is older than <code>DEFAULT_HEARTBEAT_STALE_S</code> (180 s)</strong>, the next read
+reconciles the job to <code>interrupted</code>, clears the claim and the pid, and records
+<code>no heartbeat from the worker running this job</code> as the error.</li>
+</ul>
+<p>Two consequences worth knowing when operating this: recovery latency after a crash is <strong>up to
+180 seconds</strong> (override with <code>DUBFORGE_JOB_HEARTBEAT_STALE_S</code>), and a job whose process is alive
+but not heartbeating is deliberately <strong>not</strong> taken over — the store prefers waiting to stealing.
+Attempt history is not incremented by recovery in 0.9.1; a retry creates the next attempt.</p>
+<h2>Polling a job: the deadline and the classification (0.9.1)</h2>
+<p><code>JobRunner.wait(job_id, timeout)</code> is the only blocking call in the job API, so it has to be
+exact about two things.</p>
+<p><strong>The deadline is the caller&#39;s.</strong> It is measured with <code>time.monotonic()</code>, every sleep is clamped
+to the remaining budget, and no retry can extend it. <code>timeout=0</code> performs one check: a finished
+job is returned, a running one raises the timeout error.</p>
+<p><strong>&quot;No job&quot; means no job.</strong> <code>JobStore.get()</code> has always returned <code>None</code> when it could not produce a
+job — absent, unreadable, corrupt — and callers flattened all three into <code>no job &#39;&lt;id&gt;&#39;</code>. Since
+0.9.1 the failure is classified:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>situation</th>
+<th><code>JobError.kind</code></th>
+<th>what <code>wait()</code> does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>the record is absent</td>
+<td><code>missing</code></td>
+<td>retries while the deadline allows; if it never appears, raises <code>no job &#39;&lt;id&gt;&#39;</code></td>
+</tr>
+<tr>
+<td>the record exists but cannot be read — permissions, or the window inside <code>os.replace</code></td>
+<td><code>unreadable</code></td>
+<td>retries while the deadline allows; if it never clears, raises the OS error (never &quot;no job&quot;)</td>
+</tr>
+<tr>
+<td>the record is not a job (bad JSON, wrong shape)</td>
+<td><code>corrupt</code></td>
+<td>raises at once; waiting cannot heal it</td>
+</tr>
+<tr>
+<td>anything else (illegal transition, lost claim)</td>
+<td><code>job</code></td>
+<td>raises at once</td>
+</tr>
+<tr>
+<td>any other exception</td>
+<td>—</td>
+<td>propagates untouched</td>
+</tr>
+</tbody></table></div>
+<p><code>unreadable</code> is retried because CI proved the need: on Windows the window inside <code>os.replace</code>
+surfaces as <strong>Permission denied</strong>, not as a missing file. A policy that treated it as fatal would
+abort a perfectly healthy poll, which is the 0.9.0 failure all over again in a new costume.</p>
+<p><code>get()</code> keeps its lenient default (<code>None</code> for all of the above) because most callers want &quot;the
+job or nothing&quot;; <code>get(..., strict=True)</code> is the classifying form, and <code>status()</code> uses it.</p>
+<p>The stress test in <code>tests/test_wait_deadline.py</code> replaces the record 200 times while a reader
+reads it. On Linux no read ever fails; on Windows some reads fail with <code>Permission denied</code>, which
+is the sharing violation — the very mechanism the 0.9.0 failure was. So <code>os.replace</code> is atomic on
+POSIX and <em>almost</em> atomic on Windows (the rename is, but an open handle can deny a concurrent
+open), and no lock was added: the evidence asked for classification and bounded retries, not for
+another lock.</p>
+<h2>Lock liveness, by platform</h2>
+<p>A lock is stale when its <strong>owner is gone</strong>. On POSIX that is a dead pid (<code>os.kill(pid, 0)</code>),
+checked before age, so a slow-but-live renderer is never robbed. On Windows a pid cannot be
+probed, so liveness is decided by age alone (<code>LOCK_STALE_S</code>, 120 s for segments, 600 s for
+stems): a worker that legitimately runs longer than that can have its lock taken, which is
+why the segment store treats a lost lock as &quot;render without the cache&quot; rather than an error.
+Both paths are tested; the Windows test backdates the lock instead of pretending a pid works.</p>
+<h2>Measuring it (0.2.1)</h2>
+<pre><code class="language-bash">python scripts/benchmark.py --sizes small,medium,large
+python scripts/benchmark.py --sizes small --json
+</code></pre>
+<p>Real media at three sizes (≈9 s, 55 s, 184 s), stub providers, and the numbers that matter
+for <em>this</em> code: planning time, wall-clock per run, the job layer&#39;s overhead on top of a
+direct call, peak RSS, and how many files a finished job leaves behind. It is deliberately
+not in CI — a shared runner&#39;s timing is not a measurement — and deliberately vendor-free,
+because a vendor benchmark ages in a week.</p>
+<h2>Files on disk</h2>
+<pre><code>dubforge-work/
+  jobs/&lt;stem&gt;-&lt;pathhash&gt;/         one directory per source *path*, locked while in use
+    .lock                         pid + host + start time; stale locks are reclaimed
+    manifest.json                 source, content fingerprint, per-step state
+    source16.wav  source48.wav    decoded audio
+    stems/                        separated bed
+    transcript.dub.json           source + translation + timings + speeds
+    tts/00000.wav …               one file per line
+    dub.wav  dub_norm.wav  mix.wav
+    *.srt  *.vtt                  reviewable subtitles
+    qc.json  report.md            the verdict, and the story of the run
+  cache/&lt;content-key&gt;/transcript.json
+                                  shared across jobs, written atomically under a lock
+</code></pre>
+<h3>Why the workspace looks like that</h3>
+<p><code>jobs/&lt;stem&gt;-&lt;pathhash&gt;</code> rather than <code>jobs/&lt;stem&gt;</code>: a filename is not an identity. Two
+lessons called <code>lesson.mp4</code> in different folders used to share a work directory and
+overwrite each other&#39;s audio; the path hash makes that impossible.</p>
+<p>The lock is what makes concurrent dubs safe. A second job on the same file gets
+<code>…-2</code> rather than a shared directory, and a lock left behind by a killed process is
+reclaimed when its pid is gone (or after 24 hours on Windows, where probing a pid is
+not safe).</p>
+<p><code>manifest.json</code> is what makes an interrupted run resumable: it records the content
+fingerprint and each finished step. Re-running the same file continues in the same
+directory; re-running after the file changed clears artefacts that belong to bytes
+that no longer exist.</p>
+<p>The transcript cache is keyed by <strong>SHA-256 of the file&#39;s contents</strong> plus the ASR
+provider, model, source language and diarisation flag — never by name or mtime. Two
+identical copies of a file share one transcription; two different files with the same
+name, size and timestamp share nothing. Writes go through a temp file and <code>os.replace</code>,
+so a crash mid-write cannot leave half a JSON document behind, and a corrupt entry is
+treated as a miss rather than an error.</p>
+<h2>Adding a provider</h2>
+<ol>
+<li>Subclass the right base (<code>ASRProvider</code>, <code>Translator</code>, <code>TTSProvider</code>,
+<code>Separator</code>, <code>LipSync</code>) in the matching module under <code>providers/</code>.</li>
+<li>Declare a <code>Spec</code> — <code>name</code>, <code>kind</code>, <code>title</code>, <code>env</code>, <code>packages</code>, <code>capabilities</code>,
+<code>languages</code>, <code>verified</code>, <code>quality</code>, <code>notes</code>, <code>docs</code>. <code>quality</code> is a sentence a
+stranger can use to choose; leave it empty and the test suite fails.</li>
+<li>Add one line to <code>REGISTRY</code> and, if it should be a default, to <code>AUTO</code>.</li>
+<li>Add it to <code>docs/providers.md</code>.</li>
+</ol>
+<p><code>tests/test_providers.py</code> enforces the contract: every registered adapter must have
+a matching spec, a title and a quality note, and no spec may leak a secret.</p>
+<h2>Design rules worth keeping</h2>
+<ul>
+<li><strong>Paths, not payloads.</strong> No stage returns audio or text in bulk. This is why the
+MCP tools are safe to call from an agent with a small context window.</li>
+<li><strong>Identity is content, not metadata.</strong> Cache keys hash bytes. Anything keyed by a
+filename is a collision waiting for the second file with that name.</li>
+<li><strong>Destructive operations re-check their boundary.</strong> Cleanup resolves every path and
+refuses anything outside the job directory, including through a symlink. Job cleanup
+validates the job id before touching the filesystem and only deletes directories under
+<code>&lt;workdir&gt;/jobs/</code>.</li>
+<li><strong>A refusal beats a warning.</strong> Limits (size, duration, runtime, cost) stop a run with
+the setting to change; a limit is never silently disabled.</li>
+<li><strong>Never silently switch providers.</strong> Fallback is opt-in, announced in the warnings, and
+the provider that actually ran is recorded separately from the one requested.</li>
+<li><strong>Fail loudly, continue cheaply.</strong> A missing bed or a failed line is a warning; a
+missing key or an untranslated dub is an error. Never a silent success.</li>
+<li><strong>Measure, don&#39;t assume.</strong> Every duration that matters is measured with ffmpeg
+after the fact; the estimate is only used to <em>plan</em>.</li>
+<li><strong>The picture is a passenger.</strong> Nothing in the pipeline touches video frames.</li>
+</ul>
+</article>
+    <footer class="foot">
+      <a href="https://github.com/chaudharyvivek1/dubforge/blob/main/docs/architecture.md">Edit docs/architecture.md on GitHub</a>
+      <span>·</span>
+      <a href="https://github.com/chaudharyvivek1/dubforge/tree/main/docs">All docs in the repository</a>
+    </footer>
+  </main>
+</div>
+<script src="site/site.js" defer></script>
+</body>
+</html>

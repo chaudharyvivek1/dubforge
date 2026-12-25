@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Quality · dubforge</title>
+<meta name="description" content="Dub any video into any language — several AI providers in one pipeline that is held to the clock: one MCP server, one agent skill, swappable recognisers, translators, voices, separators and lip sync, and a QC report." />
+<link rel="stylesheet" href="site/site.css" />
+<script>try{var t=localStorage.getItem('docs-theme');document.documentElement.dataset.theme=(t==='light'||(!t&&matchMedia('(prefers-color-scheme: light)').matches))?'light':'dark';}catch(e){}</script>
+</head>
+<body data-page="quality">
+<header class="top">
+  <a class="brand" href="index.html"><span class="dot"></span>dubforge</a>
+  <span class="tagline">Any video, any language, in a voice that keeps its place in the timeline.</span>
+  <input id="q" type="search" placeholder="Filter pages…" aria-label="Filter pages" />
+  <a class="gh" href="https://github.com/chaudharyvivek1/dubforge" target="_blank" rel="noreferrer">GitHub ↗</a>
+  <button id="theme" type="button" aria-label="Toggle light and dark theme">◐</button>
+</header>
+<div class="layout">
+  <nav class="side" id="side"><div class="group" data-group="Home">
+  <p class="group-title">Home</p>
+  <ul><li><a href="docs-index.html" data-slug="docs-index">All pages</a></li><li><a href="index.html" data-slug="index">dubforge</a></li></ul>
+</div>
+<div class="group" data-group="docs">
+  <p class="group-title">Docs</p>
+  <ul><li><a href="architecture.html" data-slug="architecture">Architecture</a></li><li><a href="assessment.html" data-slug="assessment">Assessment: architecture, features and roadmap</a></li><li><a href="calibration.html" data-slug="calibration">Speech-rate calibration</a></li><li><a href="cli.html" data-slug="cli">CLI reference</a></li><li><a href="configuration.html" data-slug="configuration">Configuration reference</a></li><li><a href="cost.html" data-slug="cost">Cost</a></li><li><a href="languages.html" data-slug="languages">Languages</a></li><li><a href="mcp-tools.html" data-slug="mcp-tools">MCP tool reference</a></li><li><a href="platforms.html" data-slug="platforms">Platforms</a></li><li><a href="providers.html" data-slug="providers">Providers</a></li><li><a href="qc-inventory.html" data-slug="qc-inventory">QC check inventory</a></li><li><a href="quality.html" data-slug="quality">Quality</a></li><li><a href="release-0-2-0.html" data-slug="release-0-2-0">0.2.0 release checklist</a></li><li><a href="release-0-2-1.html" data-slug="release-0-2-1">0.2.1 release checklist</a></li><li><a href="release-0-3-0.html" data-slug="release-0-3-0">0.3.0 release checklist</a></li><li><a href="release-0-4-0.html" data-slug="release-0-4-0">0.4.0 release checklist</a></li><li><a href="release-0-5-0.html" data-slug="release-0-5-0">0.5.0 release checklist</a></li><li><a href="release-0-6-0.html" data-slug="release-0-6-0">0.6.0 release checklist</a></li><li><a href="release-0-7-0.html" data-slug="release-0-7-0">0.7.0 release checklist</a></li><li><a href="release-0-8-0.html" data-slug="release-0-8-0">0.8.0 release checklist</a></li><li><a href="release-0-9-0.html" data-slug="release-0-9-0">0.9.0 release checklist</a></li><li><a href="release-0-9-1.html" data-slug="release-0-9-1">0.9.1 release checklist</a></li><li><a href="release-0-9-2.html" data-slug="release-0-9-2">0.9.2 release checklist</a></li><li><a href="school.html" data-slug="school">Running it in a school</a></li><li><a href="security.html" data-slug="security">Security, consent and data</a></li><li><a href="verification.html" data-slug="verification">Live verification: the procedure, the record, and what it is worth</a></li></ul>
+</div></nav>
+  <main class="content">
+    <p class="crumbs"><a href="index.html">dubforge</a> / docs</p>
+<article class="md"><h1>Quality</h1>
+<p>A dub is not a translation with a voice on top. It is a performance that has to land
+inside the time the original mouth was moving, in a voice that stays the same person,
+over music that is still there. This page is the arithmetic and the checks behind
+that sentence.</p>
+<h2>1. The clock</h2>
+<p>Everything starts with one number per line: its <strong>window</strong> — the seconds between the
+line&#39;s own start and the start of the next line, minus <code>--tail-gap</code> (0.12 s) so two
+voices never collide.</p>
+<pre><code class="language-python">window[i] = next.start - tail_gap - segment[i].start
+window[last] = total_duration - start          # the tail is available
+</code></pre>
+<p>A line is allowed to run into the silence after it. It is never allowed to push the
+next line later, because the picture does not move.</p>
+<h3>Estimating spoken duration</h3>
+<pre><code>estimated_seconds = characters / cps(language)
+</code></pre>
+<p><code>cps</code> is characters per second of comfortable narration. The defaults are empirical,
+not measured on your footage, and they are overridable:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>language</th>
+<th>cps</th>
+<th>language</th>
+<th>cps</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>en</td>
+<td>15.0</td>
+<td>ta</td>
+<td>11.5</td>
+</tr>
+<tr>
+<td>hi, mr</td>
+<td>13.5</td>
+<td>te, kn, ml</td>
+<td>11.5</td>
+</tr>
+<tr>
+<td>bn</td>
+<td>12.5</td>
+<td>ur</td>
+<td>12.5</td>
+</tr>
+<tr>
+<td>gu, pa</td>
+<td>13.0</td>
+<td>es</td>
+<td>15.5</td>
+</tr>
+<tr>
+<td>or, as</td>
+<td>12.5</td>
+<td>fr</td>
+<td>14.5</td>
+</tr>
+<tr>
+<td>de</td>
+<td>13.5</td>
+<td>ja</td>
+<td>8.5</td>
+</tr>
+<tr>
+<td>ar, fa</td>
+<td>12.5</td>
+<td>zh</td>
+<td>7.0</td>
+</tr>
+</tbody></table></div>
+<p>Devanagari, Tamil and Arabic carry more meaning per character than Latin, and
+Japanese and Chinese carry far more per character — budgeting them like English is
+how a Tamil dub ends up 30% too long.</p>
+<h3>The three verdicts</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>ratio</th>
+<th>verdict</th>
+<th>what happens</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>≤ 1.00</td>
+<td><code>ok</code></td>
+<td>nothing. A short line gets a pause, which is what actors do.</td>
+</tr>
+<tr>
+<td>1.00 – <code>--max-speed</code></td>
+<td><code>stretch</code></td>
+<td><code>atempo</code>, pitch preserved, capped at 1.15× by default</td>
+</tr>
+<tr>
+<td>&gt; <code>--max-speed</code></td>
+<td><code>rewrite</code></td>
+<td>sent back to the translator with a character budget</td>
+</tr>
+</tbody></table></div>
+<p><code>atempo</code> is not free. 1.1× is inaudible; 1.25× starts to sound rushed; 1.4× sounds
+like a different person. That is why the default cap is 1.15 and why the rewrite pass
+exists: <strong>asking for a shorter sentence sounds better than compressing a long one</strong>,
+every time.</p>
+<h3>The rewrite loop</h3>
+<pre><code>for round in range(--rewrite-rounds):        # default 2
+    over = [s for s in segments if verdict(s) == &quot;rewrite&quot;]
+    if not over: break
+    translator.translate(over, instructions={s.index: constraint_note(s) for s in over})
+</code></pre>
+<p><code>constraint_note</code> gives the model the numbers, not an adjective:</p>
+<blockquote>
+<p>This line must be spoken in 2.4s (about 41 characters in hi). The current
+translation is 63 characters, roughly 4.7s. Rewrite it shorter: keep the meaning
+and the speaker&#39;s intent, drop filler and repetition, prefer shorter synonyms. Do
+not drop a fact the line exists to carry.</p>
+</blockquote>
+<p>If the translator cannot shorten (DeepL, Sarvam Mayura), the loop stops after one
+round, records a warning, and atempo does what it can.</p>
+<h2>2. The voice</h2>
+<ul>
+<li><strong>One voice per speaker</strong>, assigned once by <code>timeline.map_voices</code>, held for the
+whole file, verified in QC. Two voices for one character is the most common defect
+in cheap dubs and it is entirely avoidable.</li>
+<li><strong>Diarisation first.</strong> Without speaker labels every line becomes <code>SPEAKER_00</code> and
+the whole film gets one voice. Use <code>deepgram</code> or <code>elevenlabs</code> (both diarise), or
+<code>--script</code> with <code>SPEAKER_00:</code> prefixes for the stub.</li>
+<li><strong>Emotion</strong> goes to the vendors that accept it: <code>--style</code> maps to ElevenLabs
+<code>voice_settings.style</code> and to OpenAI&#39;s <code>instructions</code>. <code>--emotion</code> is the same
+channel with a different intent. Neither is a substitute for <code>--context</code> reaching
+the translator, which changes the words rather than the delivery.</li>
+</ul>
+<h2>3. The bed</h2>
+<p><code>--separator demucs</code> removes the dialogue and keeps the music and effects. The bed is
+mixed at <code>--bed-gain-db</code> (default −16 dB) and <strong>ducked</strong> by <code>sidechaincompress</code> keyed
+from the dub: it dips while someone talks and returns in the pauses. <code>--no-duck</code> for
+material where the bed is already quiet; <code>--no-background</code> to replace the soundtrack
+entirely (right for a clean voice-over, wrong for anything with a score).</p>
+<p>Mid/side (<code>ffmpeg_center</code>) works because dialogue is centre-panned. It fails on mono,
+and it leaks some original dialogue. It is the fallback, not the target.</p>
+<h2>4. Loudness and headroom</h2>
+<p>The dub is normalised to <code>--loudness</code> (−16 LUFS by default) with a true peak ceiling
+of −1.5 dBTP, then mixed. −16 LUFS is what streaming platforms normalise to and loud
+enough to survive a phone speaker. −14 for podcast, −23 for broadcast EBU R128.</p>
+<h2>5. The checks</h2>
+<p>The authoritative list — names, declared severities, and when each one is emitted — is
+generated from <code>qc.py</code> into <a href="qc-inventory.html">qc-inventory.md</a>. This section is the <em>why</em>: what
+each check measures and what to do about it. A test requires the two to agree, so a check cannot
+exist in the code and be missing here, and a row here cannot name a check that was removed.</p>
+<p><code>qc.json</code>, printed by <code>dubforge dub</code> and in <code>report.md</code>. <code>fail</code> exits non-zero.
+Twenty-three checks for a single-audio-track source (twenty-four when the source has
+several audio tracks, because <code>multiple_audio_tracks</code> is only emitted then), because the
+failures are independent: a dub can be perfectly timed,
+correctly voiced, loud enough — and silent, if the voice provider answered 200 with
+nothing in the body.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>check</th>
+<th>severity</th>
+<th>passes when</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>every_line_has_audio</code></td>
+<td>fail</td>
+<td>every segment has a rendered file, longer than 0.02 s</td>
+</tr>
+<tr>
+<td><code>translated</code></td>
+<td>fail</td>
+<td>no segment was touched by the stub translator</td>
+</tr>
+<tr>
+<td><code>complete_translation</code></td>
+<td>warn</td>
+<td>the provider answered for every line (not just some)</td>
+</tr>
+<tr>
+<td><code>no_empty_lines</code></td>
+<td>fail</td>
+<td>no empty translation</td>
+</tr>
+<tr>
+<td><code>timing_fits</code></td>
+<td>fail</td>
+<td>no line overruns its window by more than 0.35 s</td>
+</tr>
+<tr>
+<td><code>speech_rate</code></td>
+<td>fail</td>
+<td>no line exceeded <code>--max-speed</code></td>
+</tr>
+<tr>
+<td><code>one_voice_per_speaker</code></td>
+<td>fail</td>
+<td>each speaker used exactly one voice</td>
+</tr>
+<tr>
+<td><code>voice_selected</code></td>
+<td>warn</td>
+<td>a voice id was chosen for every line, not the provider default</td>
+</tr>
+<tr>
+<td><code>dub_is_audible</code></td>
+<td>fail</td>
+<td>the dub track exists, is longer than 0.05 s and peaks above −60 dBFS</td>
+</tr>
+<tr>
+<td><code>headroom</code></td>
+<td>warn</td>
+<td>peak ≤ −0.5 dBFS</td>
+</tr>
+<tr>
+<td><code>loudness</code></td>
+<td>warn</td>
+<td>within ±2.5 LU of the target</td>
+</tr>
+<tr>
+<td><code>duration_preserved</code></td>
+<td>warn</td>
+<td>output within 0.5 s of input</td>
+</tr>
+<tr>
+<td><code>frame_rate_preserved</code></td>
+<td>warn</td>
+<td>the copied video stream kept its fps</td>
+</tr>
+<tr>
+<td><code>subtitle_timing</code></td>
+<td>fail</td>
+<td>every subtitle has a positive duration and consecutive cues do not overlap</td>
+</tr>
+<tr>
+<td><code>subtitle_readability</code></td>
+<td>warn</td>
+<td>lines fit <code>qc_max_chars_per_line</code> (42), at most <code>qc_max_lines</code> (2), under <code>qc_max_reading_cps</code> (20) and on screen for <code>qc_min_display_s</code> (0.8)</td>
+</tr>
+<tr>
+<td><code>streams_present</code></td>
+<td>fail</td>
+<td>the output has the dubbed audio and, if the source had one, a video stream — and exactly one audio stream</td>
+</tr>
+<tr>
+<td><code>video_codec_preserved</code></td>
+<td>warn</td>
+<td>the picture was streamed through, not re-encoded</td>
+</tr>
+<tr>
+<td><code>audio_layout</code></td>
+<td>warn</td>
+<td>the dub is at least 44.1 kHz with one or two channels</td>
+</tr>
+<tr>
+<td><code>not_mostly_silent</code></td>
+<td>warn</td>
+<td>less than 75% of the dub track is silence, which is how a missing line shows up</td>
+</tr>
+<tr>
+<td><code>multiple_audio_tracks</code></td>
+<td>warn</td>
+<td><em>conditional</em>: emitted only when the source has more than one audio stream — the first was dubbed, the others were not</td>
+</tr>
+<tr>
+<td><code>short_tts_output</code></td>
+<td>warn</td>
+<td>every render is at least <code>qc_min_tts_ratio</code> (30%) of its text&#39;s estimated duration — a far shorter render usually means the provider truncated</td>
+</tr>
+<tr>
+<td><code>excessive_compression</code></td>
+<td>warn</td>
+<td>no line played faster than <code>qc_max_audible_speed</code> (1.10×), above which atempo is audible as compression even when the timing is legal</td>
+</tr>
+<tr>
+<td><code>silence_inside_line</code></td>
+<td>warn</td>
+<td>no rendered line is more than <code>qc_line_silence_ratio</code> (50%) silence; measured on at most <code>qc_silence_sample</code> (40) lines so a long film does not cost 900 decodes</td>
+</tr>
+<tr>
+<td><code>background_kept</code></td>
+<td>warn</td>
+<td>a bed was mixed under the dub</td>
+</tr>
+</tbody></table></div>
+<p><code>fail</code> means <em>do not ship</em>. <code>warn</code> means <em>listen to this one</em>. A run that ends with
+<code>ok: true</code> has cleared the mechanical checks; it has not been listened to, and the
+bilingual SRT exists so that a human can check the words in a couple of minutes.</p>
+<h2>6. Tuning a dub that does not sound right</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>symptom</th>
+<th>likely cause</th>
+<th>fix</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>rushed, breathless lines</td>
+<td>translator ignores the budget</td>
+<td>use an LLM translator, raise <code>--rewrite-rounds</code>, lower <code>--max-speed</code> to 1.08</td>
+</tr>
+<tr>
+<td>lines land late, drift over the film</td>
+<td>a line overran and pushed the rest</td>
+<td>check <code>timing_fits</code>; shorten that line, or split the segment</td>
+</tr>
+<tr>
+<td>same voice for everyone</td>
+<td>recogniser did not diarise</td>
+<td><code>--asr deepgram</code>, or label with <code>--script</code></td>
+</tr>
+<tr>
+<td>music gone</td>
+<td>no bed</td>
+<td>install <code>demucs</code>; check <code>background_kept</code></td>
+</tr>
+<tr>
+<td>music fights the voice</td>
+<td>bed too hot</td>
+<td>lower <code>--bed-gain-db</code> to −20, keep ducking on</td>
+</tr>
+<tr>
+<td>names pronounced wrong</td>
+<td>translation, not TTS</td>
+<td><code>--glossary &quot;ISRO=इसरो&quot;</code>, or write it phonetically in the target script</td>
+</tr>
+<tr>
+<td>flat, robotic delivery</td>
+<td>no style hint, or a cheap voice</td>
+<td><code>--style &quot;warm, unhurried documentary narrator&quot;</code>, or a better voice</td>
+</tr>
+<tr>
+<td>clipped, distorted</td>
+<td>headroom</td>
+<td>check <code>peak_db</code>; lower <code>--loudness</code> to −18 (the mix already limits at −0.45 dBFS)</td>
+</tr>
+<tr>
+<td>a gap where a line should be</td>
+<td>a provider returned empty audio</td>
+<td><code>dub_is_audible</code> / the line&#39;s warning names it; re-run that line</td>
+</tr>
+<tr>
+<td>dub sounds like a phone call</td>
+<td>sample rate / bitrate</td>
+<td>keep 48 kHz; raise <code>--audio-bitrate</code> to 256k</td>
+</tr>
+</tbody></table></div>
+<h2>7. What QC cannot tell you</h2>
+<p>Whether it sounds like <em>the same person</em>, whether the joke is still funny, whether
+the register suits a school assembly. Those are listening judgements. The most
+efficient review loop this tool can offer is: open <code>*.bilingual.srt</code>, read the
+translation against the original, then watch two minutes at the start, the middle and
+the end.</p>
+</article>
+    <footer class="foot">
+      <a href="https://github.com/chaudharyvivek1/dubforge/blob/main/docs/quality.md">Edit docs/quality.md on GitHub</a>
+      <span>·</span>
+      <a href="https://github.com/chaudharyvivek1/dubforge/tree/main/docs">All docs in the repository</a>
+    </footer>
+  </main>
+</div>
+<script src="site/site.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>0.9.2 release checklist · dubforge</title>
+<meta name="description" content="Dub any video into any language — several AI providers in one pipeline that is held to the clock: one MCP server, one agent skill, swappable recognisers, translators, voices, separators and lip sync, and a QC report." />
+<link rel="stylesheet" href="site/site.css" />
+<script>try{var t=localStorage.getItem('docs-theme');document.documentElement.dataset.theme=(t==='light'||(!t&&matchMedia('(prefers-color-scheme: light)').matches))?'light':'dark';}catch(e){}</script>
+</head>
+<body data-page="release-0-9-2">
+<header class="top">
+  <a class="brand" href="index.html"><span class="dot"></span>dubforge</a>
+  <span class="tagline">Any video, any language, in a voice that keeps its place in the timeline.</span>
+  <input id="q" type="search" placeholder="Filter pages…" aria-label="Filter pages" />
+  <a class="gh" href="https://github.com/chaudharyvivek1/dubforge" target="_blank" rel="noreferrer">GitHub ↗</a>
+  <button id="theme" type="button" aria-label="Toggle light and dark theme">◐</button>
+</header>
+<div class="layout">
+  <nav class="side" id="side"><div class="group" data-group="Home">
+  <p class="group-title">Home</p>
+  <ul><li><a href="docs-index.html" data-slug="docs-index">All pages</a></li><li><a href="index.html" data-slug="index">dubforge</a></li></ul>
+</div>
+<div class="group" data-group="docs">
+  <p class="group-title">Docs</p>
+  <ul><li><a href="architecture.html" data-slug="architecture">Architecture</a></li><li><a href="assessment.html" data-slug="assessment">Assessment: architecture, features and roadmap</a></li><li><a href="calibration.html" data-slug="calibration">Speech-rate calibration</a></li><li><a href="cli.html" data-slug="cli">CLI reference</a></li><li><a href="configuration.html" data-slug="configuration">Configuration reference</a></li><li><a href="cost.html" data-slug="cost">Cost</a></li><li><a href="languages.html" data-slug="languages">Languages</a></li><li><a href="mcp-tools.html" data-slug="mcp-tools">MCP tool reference</a></li><li><a href="platforms.html" data-slug="platforms">Platforms</a></li><li><a href="providers.html" data-slug="providers">Providers</a></li><li><a href="qc-inventory.html" data-slug="qc-inventory">QC check inventory</a></li><li><a href="quality.html" data-slug="quality">Quality</a></li><li><a href="release-0-2-0.html" data-slug="release-0-2-0">0.2.0 release checklist</a></li><li><a href="release-0-2-1.html" data-slug="release-0-2-1">0.2.1 release checklist</a></li><li><a href="release-0-3-0.html" data-slug="release-0-3-0">0.3.0 release checklist</a></li><li><a href="release-0-4-0.html" data-slug="release-0-4-0">0.4.0 release checklist</a></li><li><a href="release-0-5-0.html" data-slug="release-0-5-0">0.5.0 release checklist</a></li><li><a href="release-0-6-0.html" data-slug="release-0-6-0">0.6.0 release checklist</a></li><li><a href="release-0-7-0.html" data-slug="release-0-7-0">0.7.0 release checklist</a></li><li><a href="release-0-8-0.html" data-slug="release-0-8-0">0.8.0 release checklist</a></li><li><a href="release-0-9-0.html" data-slug="release-0-9-0">0.9.0 release checklist</a></li><li><a href="release-0-9-1.html" data-slug="release-0-9-1">0.9.1 release checklist</a></li><li><a href="release-0-9-2.html" data-slug="release-0-9-2">0.9.2 release checklist</a></li><li><a href="school.html" data-slug="school">Running it in a school</a></li><li><a href="security.html" data-slug="security">Security, consent and data</a></li><li><a href="verification.html" data-slug="verification">Live verification: the procedure, the record, and what it is worth</a></li></ul>
+</div></nav>
+  <main class="content">
+    <p class="crumbs"><a href="index.html">dubforge</a> / docs</p>
+<article class="md"><h1>0.9.2 release checklist</h1>
+<p>Phase 6 of the quality roadmap: documentation consistency and integrity. No behaviour changed.</p>
+<h2>1. Confirmed documentation defects</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Defect</th>
+<th>Evidence</th>
+<th>Severity</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td><code>docs/assessment.md</code> said &quot;<strong>15 checks</strong>&quot; in its implemented-inventory table while line 37 of the same file said twenty-three</td>
+<td><code>grep -n &quot;QC&quot; docs/assessment.md</code></td>
+<td>High — the contradiction the roadmap reported</td>
+</tr>
+<tr>
+<td>2</td>
+<td>The integrity test read only <code>docs/quality.md</code>, so #1 was invisible to CI for four releases</td>
+<td><code>tests/test_docs_integrity.py</code> before this change</td>
+<td>High — the <em>reason</em> #1 survived</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>docs/verification.json</code> was written by the 0.2.1 script: no <code>schema</code>, <code>dubforge_version: &quot;0.2.1&quot;</code>, zero rows</td>
+<td><code>python -c &quot;json.load(open(...))&quot;</code></td>
+<td>Medium — a record describing a release that no longer exists</td>
+</tr>
+<tr>
+<td>4</td>
+<td>The 180-second recovery window and the deliberate non-takeover of a live-but-silent worker were undocumented</td>
+<td>Phase 1 <code>SIGKILL</code> probe</td>
+<td>Medium</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>docs/qc-inventory.md</code> did not exist: the check list lived only in hand-written prose</td>
+<td>—</td>
+<td>Medium</td>
+</tr>
+</tbody></table></div>
+<p>The roadmap&#39;s framing was &quot;README&#39;s 23 versus assessment&#39;s 15&quot;. The README and
+<code>docs/quality.md</code> were correct; the contradiction was <strong>inside</strong> the assessment, and the reason
+it survived was defect #2.</p>
+<h2>2. Actual QC inventory</h2>
+<p>Established from the source, not from prose — <code>scripts/gen_reference.py</code> parses <code>qc.py</code> with
+<code>ast</code> and counts <code>_check(...)</code> calls:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>fact</th>
+<th>value</th>
+<th>how it was established</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>call sites in <code>qc.py</code></td>
+<td>26</td>
+<td>AST walk</td>
+</tr>
+<tr>
+<td>distinct checks</td>
+<td><strong>24</strong></td>
+<td>deduplicated by name</td>
+</tr>
+<tr>
+<td>emitted on a normal run</td>
+<td><strong>23</strong></td>
+<td>one run of the demo pipeline, <code>len(result.qc[&quot;checks&quot;])</code></td>
+</tr>
+<tr>
+<td>input-dependent</td>
+<td>1 (<code>multiple_audio_tracks</code>)</td>
+<td>appears under <code>if getattr(source_info, &quot;audio_streams&quot;, 0) &gt; 1</code></td>
+</tr>
+<tr>
+<td>emitted in two forms</td>
+<td>2 (<code>dub_is_audible</code>, <code>duration_preserved</code>)</td>
+<td>one call in the <code>if</code>, one in the <code>else</code>/<code>except</code></td>
+</tr>
+</tbody></table></div>
+<p>That arithmetic is what the generated page states, and what every other page must now agree
+with.</p>
+<h2>3. Documentation files changed</h2>
+<ul>
+<li><code>docs/assessment.md</code> — the stale row, now naming the count and pointing at the inventory.</li>
+<li><code>docs/qc-inventory.md</code> — <strong>new</strong>, generated.</li>
+<li><code>docs/quality.md</code> — points at the inventory as the authority; prose unchanged.</li>
+<li><code>docs/architecture.md</code> — the measured recovery window.</li>
+<li><code>docs/verification.json</code> — regenerated by the current writer (schema 1, 0.9.2, still 0 rows).</li>
+<li><code>README.md</code> — links the generated inventory; the QC row no longer restates a count it can drift from.</li>
+<li><code>CHANGELOG.md</code>, this file, version files.</li>
+</ul>
+<h2>4. Tests added (668 → 683)</h2>
+<p>Nine new tests, all in <code>tests/test_docs_integrity.py</code>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>test</th>
+<th>what it prevents</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>test_the_quality_table_matches_the_generated_inventory_exactly</code></td>
+<td>a table row naming a check that does not exist, or missing one that does</td>
+</tr>
+<tr>
+<td><code>test_a_conditional_check_is_documented_as_conditional</code></td>
+<td>a reader deciding whether <code>multiple_audio_tracks</code> applies to them being left to guess</td>
+</tr>
+<tr>
+<td><code>test_no_page_states_a_qc_count_that_the_code_does_not_produce</code></td>
+<td>defect #1, on any page</td>
+</tr>
+<tr>
+<td><code>test_every_docs_page_is_scanned_by_these_tests</code></td>
+<td>defect #2 — a page the tests cannot see</td>
+</tr>
+<tr>
+<td><code>test_documented_provider_counts_match_the_registry</code></td>
+<td>a stale adapter total</td>
+</tr>
+<tr>
+<td><code>test_every_adapter_named_in_the_provider_page_exists</code></td>
+<td>a support-table row for an adapter that was removed</td>
+</tr>
+<tr>
+<td><code>test_cli_commands_named_in_the_docs_exist</code></td>
+<td>a doc naming a command that is not there</td>
+</tr>
+<tr>
+<td><code>test_the_committed_verification_record_is_what_the_writer_produces</code></td>
+<td>defect #3</td>
+</tr>
+<tr>
+<td><code>test_the_documented_python_and_platform_support_matches_pyproject_and_ci</code></td>
+<td>a support claim the matrix does not back</td>
+</tr>
+<tr>
+<td><code>test_the_checker_would_have_caught_the_stale_15_checks_row</code></td>
+<td>proof: the old defect fails the new check</td>
+</tr>
+<tr>
+<td><code>test_the_quality_table_comparison_would_catch_a_phantom_row</code></td>
+<td>proof: a removed check fails the comparison</td>
+</tr>
+</tbody></table></div>
+<p>The last two are the regression proof the brief asked for: they reconstruct the defect and
+require the checker to fail.</p>
+<h2>5. Test results</h2>
+<pre><code>tests/test_docs_integrity.py      63 passed
+full suite                        683 passed  (chunked; see §6)
+ruff check / format               clean
+gen_reference.py --check           current (4 files)
+dubforge doctor                   ok
+demo gate                         passed
+build + twine check               PASSED
+</code></pre>
+<h2>6. CI</h2>
+<p>Reported in the message that follows the workflow run — this file is written before it.</p>
+<h2>7. Remaining documentation limitations</h2>
+<ul>
+<li>Release notes are excluded from the QC-count scan on purpose (they record what was true then);
+a typo in a release note still gets through.</li>
+<li>Provider <em>quality</em> notes in <code>docs/providers.md</code> are hand-written judgements; only their
+existence and names are checked.</li>
+<li>The CLI-command scan catches <code>`dubforge &lt;cmd&gt;`</code> in backticks; prose that names a command
+without backticks is not checked.</li>
+<li><code>docs/cost.md</code> prices are hand-maintained and will age; nothing verifies them against vendors.</li>
+</ul>
+<h2>7b. A separate defect CI found during this phase</h2>
+<p><code>test_two_readers_agree_and_leave_valid_json</code> failed on Windows with
+<code>JSONDecodeError: Extra data: line 86</code> — a registry record containing <strong>two concatenated JSON
+documents</strong>. <code>atomic_write_text</code> named its temp file <code>.{name}.{pid}.{time_ns()}.tmp</code>, which is
+unique per process but not per thread; on Windows two threads can be handed the same nanosecond,
+so both wrote one temp file and published the interleaving.</p>
+<p>It is not a Phase 6 defect and it predates this release, but a data-corruption bug in the job
+registry is not something to leave behind a red CI. Fixed in <code>workspace.atomic_write_text</code> with
+<code>tempfile.mkstemp</code> (the OS owns uniqueness), plus a portable invariant test and a Windows-only
+regression guard. Reported here separately, as the roadmap asks.</p>
+<h2>8. Scope</h2>
+<p>Phase 6, plus the one separate defect in §7b that CI surfaced and that a red <code>main</code> would have
+blocked. No provider verification, no security scanning, no concurrency work, no benchmark, no
+deployment changes, and no behaviour change to the pipeline, jobs or QC beyond that temp-name
+fix.</p>
+</article>
+    <footer class="foot">
+      <a href="https://github.com/chaudharyvivek1/dubforge/blob/main/docs/release-0.9.2.md">Edit docs/release-0.9.2.md on GitHub</a>
+      <span>·</span>
+      <a href="https://github.com/chaudharyvivek1/dubforge/tree/main/docs">All docs in the repository</a>
+    </footer>
+  </main>
+</div>
+<script src="site/site.js" defer></script>
+</body>
+</html>

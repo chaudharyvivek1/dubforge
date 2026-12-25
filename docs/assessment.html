@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Assessment: architecture, features and roadmap · dubforge</title>
+<meta name="description" content="Dub any video into any language — several AI providers in one pipeline that is held to the clock: one MCP server, one agent skill, swappable recognisers, translators, voices, separators and lip sync, and a QC report." />
+<link rel="stylesheet" href="site/site.css" />
+<script>try{var t=localStorage.getItem('docs-theme');document.documentElement.dataset.theme=(t==='light'||(!t&&matchMedia('(prefers-color-scheme: light)').matches))?'light':'dark';}catch(e){}</script>
+</head>
+<body data-page="assessment">
+<header class="top">
+  <a class="brand" href="index.html"><span class="dot"></span>dubforge</a>
+  <span class="tagline">Any video, any language, in a voice that keeps its place in the timeline.</span>
+  <input id="q" type="search" placeholder="Filter pages…" aria-label="Filter pages" />
+  <a class="gh" href="https://github.com/chaudharyvivek1/dubforge" target="_blank" rel="noreferrer">GitHub ↗</a>
+  <button id="theme" type="button" aria-label="Toggle light and dark theme">◐</button>
+</header>
+<div class="layout">
+  <nav class="side" id="side"><div class="group" data-group="Home">
+  <p class="group-title">Home</p>
+  <ul><li><a href="docs-index.html" data-slug="docs-index">All pages</a></li><li><a href="index.html" data-slug="index">dubforge</a></li></ul>
+</div>
+<div class="group" data-group="docs">
+  <p class="group-title">Docs</p>
+  <ul><li><a href="architecture.html" data-slug="architecture">Architecture</a></li><li><a href="assessment.html" data-slug="assessment">Assessment: architecture, features and roadmap</a></li><li><a href="calibration.html" data-slug="calibration">Speech-rate calibration</a></li><li><a href="cli.html" data-slug="cli">CLI reference</a></li><li><a href="configuration.html" data-slug="configuration">Configuration reference</a></li><li><a href="cost.html" data-slug="cost">Cost</a></li><li><a href="languages.html" data-slug="languages">Languages</a></li><li><a href="mcp-tools.html" data-slug="mcp-tools">MCP tool reference</a></li><li><a href="platforms.html" data-slug="platforms">Platforms</a></li><li><a href="providers.html" data-slug="providers">Providers</a></li><li><a href="qc-inventory.html" data-slug="qc-inventory">QC check inventory</a></li><li><a href="quality.html" data-slug="quality">Quality</a></li><li><a href="release-0-2-0.html" data-slug="release-0-2-0">0.2.0 release checklist</a></li><li><a href="release-0-2-1.html" data-slug="release-0-2-1">0.2.1 release checklist</a></li><li><a href="release-0-3-0.html" data-slug="release-0-3-0">0.3.0 release checklist</a></li><li><a href="release-0-4-0.html" data-slug="release-0-4-0">0.4.0 release checklist</a></li><li><a href="release-0-5-0.html" data-slug="release-0-5-0">0.5.0 release checklist</a></li><li><a href="release-0-6-0.html" data-slug="release-0-6-0">0.6.0 release checklist</a></li><li><a href="release-0-7-0.html" data-slug="release-0-7-0">0.7.0 release checklist</a></li><li><a href="release-0-8-0.html" data-slug="release-0-8-0">0.8.0 release checklist</a></li><li><a href="release-0-9-0.html" data-slug="release-0-9-0">0.9.0 release checklist</a></li><li><a href="release-0-9-1.html" data-slug="release-0-9-1">0.9.1 release checklist</a></li><li><a href="release-0-9-2.html" data-slug="release-0-9-2">0.9.2 release checklist</a></li><li><a href="school.html" data-slug="school">Running it in a school</a></li><li><a href="security.html" data-slug="security">Security, consent and data</a></li><li><a href="verification.html" data-slug="verification">Live verification: the procedure, the record, and what it is worth</a></li></ul>
+</div></nav>
+  <main class="content">
+    <p class="crumbs"><a href="index.html">dubforge</a> / docs</p>
+<article class="md"><h1>Assessment: architecture, features and roadmap</h1>
+<p>Written before the next phase of work, as the project&#39;s own rules require: inspect,
+report, then implement in separate reviewed changes. <strong>Every row below states the release it
+shipped in, or that it is still missing.</strong> Where a feature is partial, it says exactly how
+far it goes.</p>
+<p>Current release: <strong>0.9.0</strong>. Everything in &quot;implemented&quot; is tested; everything else is
+not, and is not advertised anywhere.</p>
+<hr>
+<h2>1. Current architecture</h2>
+<pre><code>CLI (cli.py)            MCP server (server.py)         Library (__init__.py)
+        \                       |                             /
+         \                      |                            /
+          └──────────── pipeline.plan() / pipeline.dub() ───┘
+                                  |
+   ┌───────────┬──────────────┬───┴────────┬──────────────┬─────────────┐
+   │           │              │            │              │             │
+ ffmpeg.py   fit.py       timeline.py    qc.py         srt.py      workspace.py
+ (media)   (timing maths) (segments)   (checks)     (subtitles)   (jobs, locks, cache)
+   │                                       │
+   └─────────────── providers/ ────────────┘
+        base.py  registry.py  asr.py  translate.py  tts.py  separate.py  lipsync.py  stub.py  http.py
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Responsibility</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>pipeline.py</code></td>
+<td>the eleven steps, <code>plan()</code> and <code>dub()</code>, cache read/write</td>
+<td>the only module that knows the order</td>
+</tr>
+<tr>
+<td><code>ffmpeg.py</code></td>
+<td>every decode, filter, mix, mux, measurement; binary resolution</td>
+<td>no shell, ever; args are lists</td>
+</tr>
+<tr>
+<td><code>fit.py</code></td>
+<td>characters-per-second model, per-line windows, rewrite budget</td>
+<td>the dubbing-specific maths</td>
+</tr>
+<tr>
+<td><code>timeline.py</code></td>
+<td>words → sentences → speakers → windows → voice map</td>
+<td>deterministic, fully unit-tested</td>
+</tr>
+<tr>
+<td><code>media.py</code></td>
+<td><code>Word</code> / <code>Segment</code> / <code>Transcript</code>, JSON round-trip, content hash</td>
+<td>the data model everything shares</td>
+</tr>
+<tr>
+<td><code>qc.py</code></td>
+<td>twenty-three checks, metrics, one-screen summary</td>
+<td><code>fail</code> exits non-zero</td>
+</tr>
+<tr>
+<td><code>srt.py</code></td>
+<td>source / target / bilingual SRT, VTT, SRT import</td>
+<td>review artefacts</td>
+</tr>
+<tr>
+<td><code>workspace.py</code></td>
+<td>job directories, locks, manifest, shared cache, safe cleanup</td>
+<td>added in 0.1.1</td>
+</tr>
+<tr>
+<td><code>config.py</code></td>
+<td><code>Settings</code>, environment and JSON file parsing, validation</td>
+<td>added strict booleans and file validation in 0.1.2</td>
+</tr>
+<tr>
+<td><code>doctor.py</code></td>
+<td>runtime diagnosis with per-platform fixes</td>
+<td>never prints a key</td>
+</tr>
+<tr>
+<td><code>pricing.py</code></td>
+<td>indicative list prices with sources</td>
+<td>estimates, not quotes</td>
+</tr>
+<tr>
+<td><code>providers/*</code></td>
+<td>24 adapters behind 5 interfaces + a registry</td>
+<td><code>verified</code> flag is honest</td>
+</tr>
+<tr>
+<td><code>demo.py</code></td>
+<td>the offline clip and the offline run</td>
+<td>CI&#39;s only end-to-end test</td>
+</tr>
+</tbody></table></div>
+<p><strong>Invariants</strong> (enforced by tests, not by convention):</p>
+<ol>
+<li>Paths cross module boundaries, never payloads.</li>
+<li>Identity of a media file is its SHA-256, never its name or mtime.</li>
+<li>One job, one locked directory; a destructive operation re-checks its boundary.</li>
+<li>A failed check never reports success: QC decides, and the CLI exits 1.</li>
+<li>No secrets in logs, reports, manifests, errors or tool payloads.</li>
+<li>The video stream is never re-encoded.</li>
+</ol>
+<p><strong>Where it is weakest.</strong> The pipeline is synchronous and single-process. There is no job
+queue, no cancellation, no progress channel, and no way to ask &quot;what happened to the run
+I started ten minutes ago&quot; other than reading the work directory. That is the gap the
+next phase closes (see §5).</p>
+<hr>
+<h2>2. Feature inventory — implemented</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Feature</th>
+<th>Where</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Dubbing</td>
+<td>probe, decode, separate, transcribe, translate, fit, synthesise, assemble, normalise, mix, mux, QC</td>
+<td><code>pipeline.py</code></td>
+<td>stable</td>
+</tr>
+<tr>
+<td>Timing</td>
+<td>per-language CPS, per-line windows, rewrite loop, atempo with a cap</td>
+<td><code>fit.py</code>, <code>timeline.py</code></td>
+<td>stable</td>
+</tr>
+<tr>
+<td>Speakers</td>
+<td>diarisation from the provider, one voice per speaker, <code>--voice-map</code></td>
+<td><code>timeline.py</code>, <code>providers/asr.py</code></td>
+<td>stable</td>
+</tr>
+<tr>
+<td>Voice</td>
+<td>per-speaker assignment, style/emotion hints where the provider accepts them</td>
+<td><code>providers/tts.py</code></td>
+<td>stable</td>
+</tr>
+<tr>
+<td>Bed</td>
+<td>demucs / mid-side separation, sidechain ducking, limiter</td>
+<td><code>providers/separate.py</code>, <code>ffmpeg.py</code></td>
+<td>stable</td>
+</tr>
+<tr>
+<td>Translation</td>
+<td>5 providers + offline stub, glossary pinning, context brief</td>
+<td><code>providers/translate.py</code></td>
+<td>stable</td>
+</tr>
+<tr>
+<td>Subtitles</td>
+<td>SRT/VTT write, bilingual SRT, SRT import (<code>--transcript x.srt</code>)</td>
+<td><code>srt.py</code></td>
+<td>stable</td>
+</tr>
+<tr>
+<td>QC</td>
+<td>23 checks on a normal run (24 when the source has more than one audio track), metrics, <code>qc.json</code>, <code>review.json</code>, <code>report.md</code> — the authoritative list is the generated <a href="qc-inventory.html">qc-inventory.md</a></td>
+<td><code>qc.py</code></td>
+<td>stable</td>
+</tr>
+<tr>
+<td>Jobs</td>
+<td>directory per source path, lock, manifest, resume, content-keyed cache</td>
+<td><code>workspace.py</code></td>
+<td>stable</td>
+</tr>
+<tr>
+<td>Config</td>
+<td>env + JSON file, strict booleans, validation, actionable errors</td>
+<td><code>config.py</code></td>
+<td>stable</td>
+</tr>
+<tr>
+<td>Diagnosis</td>
+<td><code>doctor</code>, <code>providers</code>, <code>voices</code>, <code>plan</code></td>
+<td><code>cli.py</code></td>
+<td>stable</td>
+</tr>
+<tr>
+<td>MCP</td>
+<td>10 tools, structured errors, argument validation</td>
+<td><code>server.py</code></td>
+<td>stable</td>
+</tr>
+<tr>
+<td>CI</td>
+<td>Linux 3.10–3.12, macOS 3.12, Windows 3.12, demo gate, MCP check</td>
+<td><code>.github/workflows/ci.yml</code></td>
+<td>stable</td>
+</tr>
+<tr>
+<td>Docs</td>
+<td>9 documents + skill + FAQ + credits + assessment</td>
+<td><code>docs/</code></td>
+<td>stable</td>
+</tr>
+</tbody></table></div>
+<h2>3. Feature inventory — missing or partial</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Feature</th>
+<th>State</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Jobs</td>
+<td>job lifecycle, job ids, status, result, cancel, list</td>
+<td><strong>done (0.2.0), hardened (0.2.1)</strong></td>
+<td>request-based ids, claims with tokens, heartbeat, validated transitions</td>
+</tr>
+<tr>
+<td>Jobs</td>
+<td>multi-language jobs from one source</td>
+<td><strong>done (0.2.1)</strong></td>
+<td>the request hash is part of the id</td>
+</tr>
+<tr>
+<td>Jobs</td>
+<td>cross-process ownership</td>
+<td><strong>done (0.2.1)</strong></td>
+<td>claim file with <code>O_EXCL</code>; tested with a subprocess</td>
+</tr>
+<tr>
+<td>Providers</td>
+<td>retry safety for non-idempotent calls</td>
+<td><strong>done (0.2.1)</strong></td>
+<td><code>ambiguous</code> instead of a silent second charge</td>
+</tr>
+<tr>
+<td>Jobs</td>
+<td>progress reporting, cancellation, retry of a failed stage</td>
+<td><strong>done (0.2.0)</strong></td>
+<td>cancellation is cooperative; stated, not implied</td>
+</tr>
+<tr>
+<td>MCP</td>
+<td><code>dubforge_get_capabilities</code>, <code>validate_config</code>, job tools, <code>cleanup_jobs</code>, <code>check_provider_health</code></td>
+<td><strong>done (0.2.0)</strong></td>
+<td>11 new tools; <code>analyze_video</code> deliberately skipped (duplicate of <code>probe_media</code> + <code>plan_dub</code>)</td>
+</tr>
+<tr>
+<td>MCP</td>
+<td><code>translate_transcript</code>, <code>generate_speech</code> as separate stage tools</td>
+<td><strong>missing</strong></td>
+<td>the pipeline, regeneration and the review loop are exposed; a stage tool would need a segment-level contract for the caller</td>
+</tr>
+<tr>
+<td>Providers</td>
+<td>fallback chain when a provider fails mid-run</td>
+<td><strong>done (0.2.0)</strong></td>
+<td>opt-in, announced, recorded in <code>providers_used</code></td>
+</tr>
+<tr>
+<td>Providers</td>
+<td>health check beyond &quot;is the key set&quot;</td>
+<td><strong>done (0.2.0)</strong></td>
+<td>cheap authenticated probe for 7 adapters, honest &quot;no probe&quot; for the rest</td>
+</tr>
+<tr>
+<td>Providers</td>
+<td>a repeatable live-verification process</td>
+<td><strong>done (0.9.0)</strong></td>
+<td><code>dubforge verify plan|run|import|status</code>; the record drives <code>verified</code>, rows expire after 180 days, local adapters are labelled; nothing verified live yet</td>
+</tr>
+<tr>
+<td>Providers</td>
+<td>rate-limit aware retry with backoff budget</td>
+<td><strong>done (0.2.0)</strong></td>
+<td><code>Retry-After</code> honoured; <code>max_retries</code> configurable</td>
+</tr>
+<tr>
+<td>Limits</td>
+<td>input size, duration, runtime, cost, concurrency, retries, retention</td>
+<td><strong>done (0.2.0)</strong></td>
+<td><code>limits.py</code>, checked before spending and between stages</td>
+</tr>
+<tr>
+<td>Batch</td>
+<td>folder processing, failure isolation, resume, aggregate estimate</td>
+<td><strong>done (0.2.0)</strong></td>
+<td><code>batch.py</code> + <code>dubforge batch</code></td>
+</tr>
+<tr>
+<td>Audio</td>
+<td>multi-track export (dialogue / music / effects in one container)</td>
+<td><strong>missing</strong></td>
+<td>the mix is single-track</td>
+</tr>
+<tr>
+<td>Audio</td>
+<td>per-segment regeneration</td>
+<td><strong>done (0.3.0)</strong></td>
+<td><code>segments.py</code> + <code>dubforge regen</code>; reuse is per line, the mix is rebuilt</td>
+</tr>
+<tr>
+<td>Audio</td>
+<td>partial remixing (splice changed lines into the previous dialogue track)</td>
+<td><strong>done (0.5.0)</strong></td>
+<td>one pass; refused when a changed line overlaps another</td>
+</tr>
+<tr>
+<td>Audio</td>
+<td>reuse of the whole mix and mux when nothing changed</td>
+<td><strong>done (0.6.0)</strong></td>
+<td>content-addressed keys; a no-op run is byte-identical and ~2× faster on the demo</td>
+</tr>
+<tr>
+<td>Audio</td>
+<td>per-region loudness so a splice can reuse the mix outside the edited windows</td>
+<td><strong>decided against (0.7.0)</strong></td>
+<td>measured: it saves at most one pass and moves a global gain to a local one; see <code>docs/architecture.md</code></td>
+</tr>
+<tr>
+<td>Ops</td>
+<td>explain a finished job&#39;s cost</td>
+<td><strong>done (0.7.0)</strong></td>
+<td><code>dubforge explain</code>, reading <code>review.json</code></td>
+</tr>
+<tr>
+<td>Audio</td>
+<td>silence trimming, pitch control</td>
+<td><strong>missing</strong></td>
+<td>atempo only, pitch preserved by design</td>
+</tr>
+<tr>
+<td>Subtitles</td>
+<td>line-length limits, reading-speed (CPS) validation</td>
+<td><strong>done (0.2.1)</strong></td>
+<td><code>subtitle_readability</code> warns on both; the text is still whatever the translation is</td>
+</tr>
+<tr>
+<td>Subtitles</td>
+<td>translation memory</td>
+<td><strong>missing</strong></td>
+<td>the glossary is the closest thing today</td>
+</tr>
+<tr>
+<td>Input</td>
+<td>URL ingestion</td>
+<td><strong>missing</strong></td>
+<td>deliberate: it needs SSRF protection first (§7)</td>
+</tr>
+<tr>
+<td>Limits</td>
+<td>maximum input size, maximum duration, per-run budget</td>
+<td><strong>done (0.2.0)</strong></td>
+<td>refused with the setting to change</td>
+</tr>
+<tr>
+<td>Output</td>
+<td>MKV/MOV containers, FLAC/WAV/MP3 audio, configurable bitrate beyond <code>--audio-bitrate</code></td>
+<td><strong>partial</strong></td>
+<td>mp4/m4a only, audio bitrate configurable</td>
+</tr>
+<tr>
+<td>Platform</td>
+<td>REST API, web dashboard, batch/queue workers</td>
+<td><strong>missing</strong></td>
+<td>deliberately out of scope; interfaces kept clean</td>
+</tr>
+<tr>
+<td>Docs</td>
+<td>per-feature stability labels</td>
+<td><strong>partial</strong></td>
+<td>README has a &quot;what this does not do&quot; section</td>
+</tr>
+</tbody></table></div>
+<hr>
+<h2>4. Proposed architecture changes</h2>
+<p>Minimal, incremental, and each one keeps every existing tool name and CLI flag.</p>
+<h3>4.1 <code>jobs.py</code> — a local job store (Phase 3)</h3>
+<pre><code>&lt;workdir&gt;/jobs/&lt;stem&gt;-&lt;pathhash&gt;/
+  manifest.json      state machine + timestamps + stage + error + qc summary
+</code></pre>
+<ul>
+<li><code>JobStore</code> with <code>create</code>, <code>get</code>, <code>list</code>, <code>update</code>, <code>cancel</code>, <code>cleanup</code>.</li>
+<li>States: <code>queued → validating → processing → quality_check → completed | failed | cancelled</code>.</li>
+<li>Written atomically; the workspace lock already serialises concurrent writers.</li>
+<li>No Redis, no database, no daemon: a job is a directory with a manifest, and the
+process that runs it updates the manifest at each step (already happens via <code>mark()</code>).</li>
+<li>Enables: <code>dubforge jobs list</code>, <code>dubforge_get_job_status</code>, cancellation (a cancel
+request file checked between steps), and honest progress for long runs.</li>
+</ul>
+<h3>4.2 <code>capabilities.py</code> — one place that answers &quot;what can this install do&quot;</h3>
+<p>Returns stages, providers with <code>verified</code>/<code>ready</code>, supported languages per stage, output
+formats, and limits. Backs both <code>dubforge_get_capabilities</code> and the README table so they
+cannot drift.</p>
+<h3>4.3 Provider fallback (Phase 4)</h3>
+<p><code>registry.resolve_chain(kind)</code> returns an ordered list; <code>pipeline</code> retries the <em>stage</em>
+with the next provider on <code>ProviderError</code> when <code>settings.fallback</code> is enabled. Must be
+opt-in and logged: silent provider switching changes quality and cost, which is exactly
+the kind of surprise this project refuses elsewhere.</p>
+<h3>4.4 Limits in <code>Settings</code> (Phase 3)</h3>
+<p><code>max_input_seconds</code>, <code>max_input_bytes</code>, <code>max_run_seconds</code>, <code>max_usd</code> — checked in <code>plan()</code>
+and enforced in <code>dub()</code>. Turns &quot;it will take hours&quot; into a refusal with a number.</p>
+<h3>4.5 Subtitle subsystem (Phase 2, optional)</h3>
+<p>Split <code>srt.py</code> into <code>subtitles/</code> with <code>read_srt</code>, <code>read_vtt</code>, <code>write_*</code>, <code>check_readability</code>
+(CPS, line length), <code>translation_memory.json</code>. Only worth doing when a second consumer
+exists; today <code>srt.py</code> is 130 lines and honest.</p>
+<p><strong>Rejected on purpose:</strong> a plugin entry-point system (the registry is a dict and works),
+a database (directories are enough), an async pipeline (ffmpeg is the bottleneck, not the
+event loop), and a REST server (that is a deployment decision, not a library one).</p>
+<hr>
+<h2>5. Prioritized roadmap</h2>
+<p>Sizes are the honest kind: <strong>S</strong> ≈ a day, <strong>M</strong> ≈ a week, <strong>L</strong> ≈ more than a week.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Phase</th>
+<th>Work</th>
+<th>Size</th>
+<th>Why it is next</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>1 — Foundation</strong></td>
+<td>content-hash cache, workspaces, locks, structured errors, CI gate, config validation, strict booleans, Windows CI</td>
+<td><strong>done</strong> (0.1.1, 0.1.2)</td>
+<td>correctness and cross-platform reliability first</td>
+</tr>
+<tr>
+<td><strong>2 — Dubbing intelligence</strong></td>
+<td>per-word target alignment, measured CPS per language, per-segment regeneration, subtitle readability checks</td>
+<td>M–L</td>
+<td>the biggest remaining jump in <em>quality</em></td>
+</tr>
+<tr>
+<td><strong>3 — Jobs and MCP</strong></td>
+<td><code>jobs.py</code> + status/result/cancel/list, progress, cancellation, <code>capabilities</code>, <code>validate_config</code>, <code>cleanup_jobs</code>, run limits</td>
+<td><strong>done</strong> (0.2.0)</td>
+<td>the biggest gap in <em>usability</em>, now closed</td>
+</tr>
+<tr>
+<td><strong>4 — Provider ecosystem</strong></td>
+<td>health checks, opt-in fallback, retry budgets, <code>providers_used</code></td>
+<td><strong>done</strong> (0.2.0); live-API verification still open</td>
+<td>needs live keys to verify honestly</td>
+</tr>
+<tr>
+<td><strong>5 — Distribution</strong></td>
+<td>PyPI trusted publishing, Docker multi-arch, batch helper in the CLI, per-platform docs</td>
+<td>S–M</td>
+<td>mostly mechanical</td>
+</tr>
+<tr>
+<td><strong>6 — Platform</strong></td>
+<td>REST design note, dashboard sketch, distributed worker interface</td>
+<td>S (design only)</td>
+<td>interfaces only, no implementation</td>
+</tr>
+</tbody></table></div>
+<p>Recommended order: <strong>2 → 4 (verification) → 5</strong>. Phases 1, 3 and the code half of 4
+shipped in 0.1.1–0.2.0. What is left is the quality ceiling (phase 2), live verification
+of the adapters (phase 4, needs keys), and packaging (phase 5).</p>
+<hr>
+<h2>6. Dependency and licensing assessment</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Dependency</th>
+<th>Licence</th>
+<th>Kind</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Python 3.10+</td>
+<td>PSF-2.0</td>
+<td>required</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>requests</code></td>
+<td>Apache-2.0</td>
+<td>required</td>
+<td>permissive, fine</td>
+</tr>
+<tr>
+<td><code>imageio-ffmpeg</code></td>
+<td>BSD-2-Clause</td>
+<td>required</td>
+<td>ships a static <strong>ffmpeg</strong> binary</td>
+</tr>
+<tr>
+<td><code>ffmpeg</code> (system)</td>
+<td><strong>LGPL-2.1+ or GPL-2.0+</strong></td>
+<td>required at runtime</td>
+<td>the build decides. A GPL build (e.g. with <code>libx264</code> from some distros) makes <em>distribution</em> of a bundle containing it a GPL question — relevant only if you ship a Docker image or binary bundle. Running it locally is unaffected.</td>
+</tr>
+<tr>
+<td><code>fastmcp</code></td>
+<td>Apache-2.0</td>
+<td>extra <code>[mcp]</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>faster-whisper</code></td>
+<td>MIT</td>
+<td>extra <code>[local]</code></td>
+<td>weights: Whisper, MIT</td>
+</tr>
+<tr>
+<td><code>demucs</code></td>
+<td>MIT</td>
+<td>extra <code>[sep]</code></td>
+<td>weights: htdemucs, MIT</td>
+</tr>
+<tr>
+<td><code>pyannote.audio</code></td>
+<td>MIT</td>
+<td>extra <code>[diarize]</code></td>
+<td>some models need a Hugging Face token and have their own terms</td>
+</tr>
+<tr>
+<td><code>edge-tts</code></td>
+<td><strong>GPL-3.0</strong></td>
+<td>extra <code>[free]</code> (installed separately today)</td>
+<td>an unofficial client for a Microsoft endpoint. Optional and never imported unless selected. If you ship a product, this is the licence to look at.</td>
+</tr>
+<tr>
+<td>Vendors (OpenAI, Deepgram, ElevenLabs, Sarvam, Google, DeepL, Groq, Sync.so)</td>
+<td>commercial terms</td>
+<td>runtime, user-supplied keys</td>
+<td>not distributed with this package; their terms govern use, including voice cloning and acceptable use</td>
+</tr>
+</tbody></table></div>
+<p><strong>Conclusion:</strong> the package itself is MIT and its required dependencies are permissive.
+The two things a distributor must check are the ffmpeg build&#39;s licence and the optional
+<code>edge-tts</code> (GPL-3.0). Both are documented in <code>CREDITS.md</code>; neither affects a local user.</p>
+<hr>
+<h2>7. Security risk assessment</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Risk</th>
+<th>Current state</th>
+<th>Gap</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>API key leakage</td>
+<td>keys read from the environment only, never flags, logs, reports, manifests or errors; <code>doctor</code> prints set/unset</td>
+<td>none known; covered by tests</td>
+</tr>
+<tr>
+<td>Path traversal / overwrite</td>
+<td>every write goes through <code>JobWorkspace.file()</code>; cleanup re-resolves and refuses escapes; <code>output == source</code> refused</td>
+<td>none known</td>
+</tr>
+<tr>
+<td>Arbitrary local file read via MCP</td>
+<td>the agent can pass any path the <em>user</em> can read — by design</td>
+<td><strong>documented, not restricted</strong>: run the server as a user with the access you are willing to grant</td>
+</tr>
+<tr>
+<td>Subprocess injection</td>
+<td>argument lists only; no <code>shell=True</code>; no <code>os.system</code></td>
+<td>none known; enforced by tests</td>
+</tr>
+<tr>
+<td>Resource exhaustion</td>
+<td>no limits on input size or duration</td>
+<td><strong>gap</strong> — <code>Settings.max_input_*</code> proposed (§4.4)</td>
+</tr>
+<tr>
+<td>Malicious media</td>
+<td>ffmpeg parses untrusted input; that is ffmpeg&#39;s own attack surface</td>
+<td><strong>inherent</strong>: keep ffmpeg patched, run in a sandbox for untrusted uploads</td>
+</tr>
+<tr>
+<td>Prompt injection in a transcript</td>
+<td>translator output is parsed as strict JSON, anything else discarded</td>
+<td>mitigated, not eliminated: treat a dub of untrusted material as untrusted output</td>
+</tr>
+<tr>
+<td>SSRF (if URL ingestion is added)</td>
+<td><strong>not implemented</strong></td>
+<td><strong>blocker for that feature</strong>: require https, resolve DNS, reject private/loopback/link-local, re-validate on redirect, no DNS rebinding window</td>
+</tr>
+<tr>
+<td>Voice cloning / impersonation</td>
+<td>consent documented; no impersonation features; no identity deception</td>
+<td>policy, not code — cannot be enforced by software</td>
+</tr>
+<tr>
+<td>Data retention</td>
+<td>nothing leaves the machine except provider calls; <code>--no-keep-work</code> cleans intermediates</td>
+<td><strong>partial</strong>: no automatic retention policy for the cache</td>
+</tr>
+</tbody></table></div>
+<hr>
+<h2>8. What this assessment deliberately does not do</h2>
+<p>It does not implement phases 2–6. The rules for this project say: complete, test and
+review one phase before starting the next, and never advertise an unverified feature as
+production-ready. Phase 1 is done and green on three operating systems; phase 3 is the
+recommended next change, and it is bounded enough to review in one go.</p>
+</article>
+    <footer class="foot">
+      <a href="https://github.com/chaudharyvivek1/dubforge/blob/main/docs/assessment.md">Edit docs/assessment.md on GitHub</a>
+      <span>·</span>
+      <a href="https://github.com/chaudharyvivek1/dubforge/tree/main/docs">All docs in the repository</a>
+    </footer>
+  </main>
+</div>
+<script src="site/site.js" defer></script>
+</body>
+</html>

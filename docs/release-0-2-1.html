@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>0.2.1 release checklist · dubforge</title>
+<meta name="description" content="Dub any video into any language — several AI providers in one pipeline that is held to the clock: one MCP server, one agent skill, swappable recognisers, translators, voices, separators and lip sync, and a QC report." />
+<link rel="stylesheet" href="site/site.css" />
+<script>try{var t=localStorage.getItem('docs-theme');document.documentElement.dataset.theme=(t==='light'||(!t&&matchMedia('(prefers-color-scheme: light)').matches))?'light':'dark';}catch(e){}</script>
+</head>
+<body data-page="release-0-2-1">
+<header class="top">
+  <a class="brand" href="index.html"><span class="dot"></span>dubforge</a>
+  <span class="tagline">Any video, any language, in a voice that keeps its place in the timeline.</span>
+  <input id="q" type="search" placeholder="Filter pages…" aria-label="Filter pages" />
+  <a class="gh" href="https://github.com/chaudharyvivek1/dubforge" target="_blank" rel="noreferrer">GitHub ↗</a>
+  <button id="theme" type="button" aria-label="Toggle light and dark theme">◐</button>
+</header>
+<div class="layout">
+  <nav class="side" id="side"><div class="group" data-group="Home">
+  <p class="group-title">Home</p>
+  <ul><li><a href="docs-index.html" data-slug="docs-index">All pages</a></li><li><a href="index.html" data-slug="index">dubforge</a></li></ul>
+</div>
+<div class="group" data-group="docs">
+  <p class="group-title">Docs</p>
+  <ul><li><a href="architecture.html" data-slug="architecture">Architecture</a></li><li><a href="assessment.html" data-slug="assessment">Assessment: architecture, features and roadmap</a></li><li><a href="calibration.html" data-slug="calibration">Speech-rate calibration</a></li><li><a href="cli.html" data-slug="cli">CLI reference</a></li><li><a href="configuration.html" data-slug="configuration">Configuration reference</a></li><li><a href="cost.html" data-slug="cost">Cost</a></li><li><a href="languages.html" data-slug="languages">Languages</a></li><li><a href="mcp-tools.html" data-slug="mcp-tools">MCP tool reference</a></li><li><a href="platforms.html" data-slug="platforms">Platforms</a></li><li><a href="providers.html" data-slug="providers">Providers</a></li><li><a href="qc-inventory.html" data-slug="qc-inventory">QC check inventory</a></li><li><a href="quality.html" data-slug="quality">Quality</a></li><li><a href="release-0-2-0.html" data-slug="release-0-2-0">0.2.0 release checklist</a></li><li><a href="release-0-2-1.html" data-slug="release-0-2-1">0.2.1 release checklist</a></li><li><a href="release-0-3-0.html" data-slug="release-0-3-0">0.3.0 release checklist</a></li><li><a href="release-0-4-0.html" data-slug="release-0-4-0">0.4.0 release checklist</a></li><li><a href="release-0-5-0.html" data-slug="release-0-5-0">0.5.0 release checklist</a></li><li><a href="release-0-6-0.html" data-slug="release-0-6-0">0.6.0 release checklist</a></li><li><a href="release-0-7-0.html" data-slug="release-0-7-0">0.7.0 release checklist</a></li><li><a href="release-0-8-0.html" data-slug="release-0-8-0">0.8.0 release checklist</a></li><li><a href="release-0-9-0.html" data-slug="release-0-9-0">0.9.0 release checklist</a></li><li><a href="release-0-9-1.html" data-slug="release-0-9-1">0.9.1 release checklist</a></li><li><a href="release-0-9-2.html" data-slug="release-0-9-2">0.9.2 release checklist</a></li><li><a href="school.html" data-slug="school">Running it in a school</a></li><li><a href="security.html" data-slug="security">Security, consent and data</a></li><li><a href="verification.html" data-slug="verification">Live verification: the procedure, the record, and what it is worth</a></li></ul>
+</div></nav>
+  <main class="content">
+    <p class="crumbs"><a href="index.html">dubforge</a> / docs</p>
+<article class="md"><h1>0.2.1 release checklist</h1>
+<p>A reliability release: the same product, harder to break and harder to overpay. Nothing in
+the public API, CLI or MCP tool names changed.</p>
+<h2>1. Confirmed bugs (verified against 0.2.0 before fixing)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Bug</th>
+<th>Sev</th>
+<th>Root cause</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>A live job whose provider call outran the heartbeat window was reported <code>interrupted</code></td>
+<td><strong>P0</strong></td>
+<td><code>_recover_one</code> treated a stale heartbeat as death, even on the same host with a live pid</td>
+</tr>
+<tr>
+<td>2</td>
+<td>One source could only ever have one job, so Hindi and Tamil collided</td>
+<td><strong>P0</strong></td>
+<td>job id was <code>&lt;stem&gt;-&lt;pathhash&gt;</code>: the request was not part of the identity</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Two <code>JobRunner</code>s (or two processes) could both run the same request</td>
+<td><strong>P0</strong></td>
+<td>ownership was an in-memory <code>set</code>, which is process-local by construction</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>lessons/class-a/lesson.mp4</code> and <code>lessons/class-b/lesson.mp4</code> wrote to one output</td>
+<td><strong>P0</strong></td>
+<td><code>output_for</code> used the basename only; no relative structure, no collision handling</td>
+</tr>
+<tr>
+<td>5</td>
+<td>A retry could silently retry a non-idempotent POST after a timeout</td>
+<td><strong>P1</strong></td>
+<td>generic retry loop could not tell &quot;rejected&quot; from &quot;maybe accepted&quot;</td>
+</tr>
+<tr>
+<td>6</td>
+<td>A retry left the previous attempt&#39;s <code>output</code>, <code>qc</code> and <code>warnings</code> in place</td>
+<td><strong>P1</strong></td>
+<td>retry reset status but not result fields</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Illegal transitions were accepted (e.g. <code>queued → completed</code>)</td>
+<td><strong>P1</strong></td>
+<td>no validator</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Output paths in a non-existent folder failed at the mux, after paying for the run</td>
+<td><strong>P1</strong></td>
+<td>no <code>mkdir</code> for an explicit <code>--out</code></td>
+</tr>
+<tr>
+<td>9</td>
+<td>Output discovery stopped at 200 jobs, so a large batch could re-dub its own results</td>
+<td><strong>P1</strong></td>
+<td><code>store.list(limit=200)</code> used as an output index</td>
+</tr>
+<tr>
+<td>10</td>
+<td>The QC report could not see subtitle or container problems at all</td>
+<td><strong>P1</strong></td>
+<td>no measurable checks for readability, timing, streams, codec, layout, silence</td>
+</tr>
+<tr>
+<td>11</td>
+<td>A queued job with no claim was read as dead</td>
+<td>P1 (introduced and fixed within this release)</td>
+<td>recovery assumed every active job had been claimed</td>
+</tr>
+</tbody></table></div>
+<h2>2. Reproduction, before the fix</h2>
+<pre><code>$ python -c &quot;…store.update(job, status=&#39;processing&#39;, pid=os.getpid(), heartbeat_at=now-999)…&quot;
+live pid, stale heartbeat -&gt; interrupted        # bug 1
+
+$ new_job_id(src) with target_lang=hi and target_lang=ta
+lesson-6eb3b1db == lesson-6eb3b1db              # bug 2
+
+$ batch.output_for(&quot;…/class-a/lesson.mp4&quot;) == batch.output_for(&quot;…/class-b/lesson.mp4&quot;)
+True                                            # bug 4
+</code></pre>
+<p>Each is now a test in <code>tests/test_job_reliability.py</code> or <code>tests/test_retry_safety.py</code>, and
+each fails on the 0.2.0 code.</p>
+<h2>3. What changed</h2>
+<p><strong>Identity</strong> — job id is <code>&lt;stem&gt;-&lt;pathhash&gt;-&lt;requesthash&gt;</code>; <code>request_fingerprint()</code> hashes
+only the settings that change the result (target/source language, providers, models, voices,
+glossary, context, style, emotion, mix and timing settings, transcript/script, fallback).
+<code>workdir</code>, <code>cache</code>, logging and limits are excluded on purpose. Two-part ids still load.</p>
+<p><strong>Ownership</strong> — a claim file created with <code>O_EXCL</code> holds a token, pid, host and start time.
+<code>update(token=…)</code> refuses a worker that no longer owns the job; <code>heartbeat()</code> and <code>release()</code>
+are owner-only; a claim from a dead process is reclaimed, a live one is never stolen.</p>
+<p><strong>Liveness</strong> — the worker refreshes a heartbeat on a timer (<code>job_heartbeat_interval_s</code>), and
+recovery prefers the pid where pids are meaningful, the heartbeat where they are not
+(Windows, other hosts). A future timestamp (clock skew) counts as fresh.</p>
+<p><strong>Lifecycle</strong> — <code>TRANSITIONS</code> is enforced by <code>JobStore.transition()</code>; <code>retry()</code> creates an
+identified attempt, clears the previous attempt&#39;s result fields and re-runs the <em>original</em>
+request snapshot (<code>store.settings_for</code>).</p>
+<p><strong>Retries</strong> — <code>http.post(..., idempotent=False, idempotency_key=None)</code>; a network failure on
+a non-idempotent call raises <code>kind=&quot;ambiguous&quot;</code> instead of retrying; 429/5xx answers are
+still retried with <code>Retry-After</code>; retries are counted and surfaced in the job, the report
+and the event log. OpenAI calls pass its documented <code>Idempotency-Key</code>.</p>
+<p><strong>Batch</strong> — outputs preserve the relative folder structure, disambiguate deterministically
+on collision, never replace an existing file, never equal the source, deduplicate symlinked
+sources, and discover outputs without a 200-job ceiling.</p>
+<p><strong>QC</strong> — six new measurable checks (21 total): <code>subtitle_timing</code>, <code>subtitle_readability</code>
+(thresholds configurable), <code>streams_present</code>, <code>video_codec_preserved</code>, <code>audio_layout</code>,
+<code>not_mostly_silent</code>. All warnings except <code>subtitle_timing</code> and <code>streams_present</code>, which are
+failures.</p>
+<p><strong>Observability</strong> — <code>DUBFORGE_EVENTS=&lt;file&gt;</code> writes append-only JSONL with stable event
+names and no secrets.</p>
+<h2>4. Changed files</h2>
+<p><code>src/dubforge/jobs.py</code> (rewritten), <code>batch.py</code>, <code>events.py</code> (new), <code>providers/http.py</code>,
+<code>providers/{tts,translate}.py</code>, <code>pipeline.py</code>, <code>qc.py</code>, <code>config.py</code>, <code>server.py</code>, plus
+<code>tests/test_job_reliability.py</code> and <code>tests/test_retry_safety.py</code> (new),
+<code>tests/{test_jobs,test_server,test_pipeline,test_limits_batch_capabilities}.py</code> (updated),
+the four skill references, <code>docs/architecture.md</code>, <code>docs/security.md</code>, <code>docs/assessment.md</code>,
+<code>docs/release-0.2.1.md</code>, README, CHANGELOG, ROADMAP, and the regenerated
+<code>docs/{configuration,mcp-tools,cli}.md</code>.</p>
+<h2>5. New tests (103 added, 420 total)</h2>
+<p>Heartbeat: live pid with a stale heartbeat stays <code>processing</code>; fresh heartbeat where pids
+cannot be probed; stale heartbeat where pids cannot be probed; dead pid with a fresh
+heartbeat; clock skew; configurable threshold; recovery after restart; two concurrent
+readers leaving valid JSON. Identity: two languages, dedupe, provider change, voice/glossary
+change, irrelevant settings ignored, source edit, legacy ids. Claims: single winner, dead
+claim reclaimed, stale worker refused, owner-only heartbeat, release, cross-store, <strong>a real
+subprocess</strong> that cannot claim a live job. Attempts: illegal transition refused, terminal
+job cannot reactivate, <code>qc_failed</code> distinguishable, retry clears results, retry preserves the
+request, bounded history. Runner: completes and releases, second runner does not double-run,
+shutdown interrupts and stops heartbeat threads, retry uses the original settings. Retry
+safety: 429 + <code>Retry-After</code>, 401 not retried, 5xx retried, timeout on non-idempotent not
+retried, idempotent retried, idempotency key sent, sink holds no secrets, budget bounded.
+Batch: same basename in two folders, existing output preserved, output never the source,
+language tagged once, audio → m4a, symlink dedupe, 250-job output discovery, cheap output
+index, resume skips a QC-passing result. Events: off by default, describe a job, no secrets,
+unwritable log does not break the run.</p>
+<h2>6. Actual execution (local, this machine)</h2>
+<pre><code>301 passed  (fast group: jobs, reliability, retry, config, cache, workspace, providers,
+             security, fit, timeline, srt, reference docs, docs integrity)
+ 28 passed  (pipeline, run in three parts to stay inside a 300 s step)
+ 43 passed  (server, limits/batch/capabilities)
+ 37 passed  (concurrency, demo gate, CLI)
+420 total (37 documentation integrity, 6 the verification harness, 5 the benchmark)
+ruff check  — clean      ruff format --check — clean
+python scripts/gen_reference.py --check — current
+python -m dubforge doctor — ok
+python scripts/ci_demo_check.py — passed (expected QC failure verified)
+python -m build + twine check — wheel and sdist PASSED
+</code></pre>
+<h2>7. Cross-platform</h2>
+<p>CI runs Linux 3.10/3.11/3.12, macOS 3.12 and Windows 3.12, plus the Windows-only workspace
+step. The platform difference in recovery is <em>tested on both</em>: pid liveness on POSIX, a
+heartbeat where pids cannot be probed. Results are recorded in the CI run for this commit,
+not asserted here in advance.</p>
+<h2>8. Performance</h2>
+<p>Measured with <code>scripts/benchmark.py --sizes small</code> on this machine (stub providers, so this
+is engine overhead rather than vendor latency): 9.2 s of media, 1.3 MB, plan 67 ms, dub
+5.3 s, job layer +0.04 s, peak RSS 34 MB, 15 files left in the work directory. The hot path
+is unchanged: the pipeline does the same ffmpeg work. What was added is small
+and bounded — one heartbeat thread per running job (one write every 15 s), one claim file
+per job, and an output index that reads JSON without building job objects (250 records
+resolved in milliseconds, versus a full <code>Job</code> parse per record). The reference docs
+generator and the test suite are the slowest parts of CI, not the product.</p>
+<h2>9. Backward compatibility</h2>
+<ul>
+<li>No public name changed: 21 MCP tools, every CLI command, <code>pipeline.dub()</code>, <code>JobStore</code>,
+<code>JobRunner</code>.</li>
+<li>Old job documents load; two-part ids are marked <code>legacy_id</code> and simply cannot be retried
+(no request snapshot) — re-submitting them works.</li>
+<li>New <code>Settings</code> fields all have defaults: <code>job_heartbeat_stale_s</code>, <code>job_heartbeat_interval_s</code>,
+<code>qc_max_chars_per_line</code>, <code>qc_max_lines</code>, <code>qc_max_reading_cps</code>, <code>qc_min_display_s</code>.</li>
+<li><code>JobStore.update()</code> keeps its signature; <code>token</code> is an optional keyword.</li>
+<li>Two QC checks can now <strong>fail</strong> a run that used to pass (<code>subtitle_timing</code>,
+<code>streams_present</code>). Both describe broken output, and both are documented in
+<code>docs/quality.md</code>.</li>
+</ul>
+<h2>10. Remaining risks</h2>
+<ul>
+<li>Cancellation is still cooperative; a provider call in flight is not interrupted.</li>
+<li>A claim from a <em>different host</em> is judged by heartbeat age alone, so a badly skewed clock
+can delay (never cause) recovery.</li>
+<li><code>JobStore.list()</code> still parses every job document; fine at thousands, not at hundreds of
+thousands.</li>
+<li>Network adapters remain <code>verified: false</code>. <code>live=true</code> health proves a credential, not a
+model.</li>
+<li>The <code>ambiguous</code> outcome cannot be resolved automatically — that is a deliberate limit, not
+an oversight.</li>
+</ul>
+<h2>11. Release readiness</h2>
+<p>Ready to tag <code>v0.2.1</code>. Manual steps unchanged from 0.2.0: the PyPI trusted publisher, and
+the repository description/topics that this account&#39;s GitHub App cannot set.</p>
+</article>
+    <footer class="foot">
+      <a href="https://github.com/chaudharyvivek1/dubforge/blob/main/docs/release-0.2.1.md">Edit docs/release-0.2.1.md on GitHub</a>
+      <span>·</span>
+      <a href="https://github.com/chaudharyvivek1/dubforge/tree/main/docs">All docs in the repository</a>
+    </footer>
+  </main>
+</div>
+<script src="site/site.js" defer></script>
+</body>
+</html>

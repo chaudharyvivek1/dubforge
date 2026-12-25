@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Running it in a school · dubforge</title>
+<meta name="description" content="Dub any video into any language — several AI providers in one pipeline that is held to the clock: one MCP server, one agent skill, swappable recognisers, translators, voices, separators and lip sync, and a QC report." />
+<link rel="stylesheet" href="site/site.css" />
+<script>try{var t=localStorage.getItem('docs-theme');document.documentElement.dataset.theme=(t==='light'||(!t&&matchMedia('(prefers-color-scheme: light)').matches))?'light':'dark';}catch(e){}</script>
+</head>
+<body data-page="school">
+<header class="top">
+  <a class="brand" href="index.html"><span class="dot"></span>dubforge</a>
+  <span class="tagline">Any video, any language, in a voice that keeps its place in the timeline.</span>
+  <input id="q" type="search" placeholder="Filter pages…" aria-label="Filter pages" />
+  <a class="gh" href="https://github.com/chaudharyvivek1/dubforge" target="_blank" rel="noreferrer">GitHub ↗</a>
+  <button id="theme" type="button" aria-label="Toggle light and dark theme">◐</button>
+</header>
+<div class="layout">
+  <nav class="side" id="side"><div class="group" data-group="Home">
+  <p class="group-title">Home</p>
+  <ul><li><a href="docs-index.html" data-slug="docs-index">All pages</a></li><li><a href="index.html" data-slug="index">dubforge</a></li></ul>
+</div>
+<div class="group" data-group="docs">
+  <p class="group-title">Docs</p>
+  <ul><li><a href="architecture.html" data-slug="architecture">Architecture</a></li><li><a href="assessment.html" data-slug="assessment">Assessment: architecture, features and roadmap</a></li><li><a href="calibration.html" data-slug="calibration">Speech-rate calibration</a></li><li><a href="cli.html" data-slug="cli">CLI reference</a></li><li><a href="configuration.html" data-slug="configuration">Configuration reference</a></li><li><a href="cost.html" data-slug="cost">Cost</a></li><li><a href="languages.html" data-slug="languages">Languages</a></li><li><a href="mcp-tools.html" data-slug="mcp-tools">MCP tool reference</a></li><li><a href="platforms.html" data-slug="platforms">Platforms</a></li><li><a href="providers.html" data-slug="providers">Providers</a></li><li><a href="qc-inventory.html" data-slug="qc-inventory">QC check inventory</a></li><li><a href="quality.html" data-slug="quality">Quality</a></li><li><a href="release-0-2-0.html" data-slug="release-0-2-0">0.2.0 release checklist</a></li><li><a href="release-0-2-1.html" data-slug="release-0-2-1">0.2.1 release checklist</a></li><li><a href="release-0-3-0.html" data-slug="release-0-3-0">0.3.0 release checklist</a></li><li><a href="release-0-4-0.html" data-slug="release-0-4-0">0.4.0 release checklist</a></li><li><a href="release-0-5-0.html" data-slug="release-0-5-0">0.5.0 release checklist</a></li><li><a href="release-0-6-0.html" data-slug="release-0-6-0">0.6.0 release checklist</a></li><li><a href="release-0-7-0.html" data-slug="release-0-7-0">0.7.0 release checklist</a></li><li><a href="release-0-8-0.html" data-slug="release-0-8-0">0.8.0 release checklist</a></li><li><a href="release-0-9-0.html" data-slug="release-0-9-0">0.9.0 release checklist</a></li><li><a href="release-0-9-1.html" data-slug="release-0-9-1">0.9.1 release checklist</a></li><li><a href="release-0-9-2.html" data-slug="release-0-9-2">0.9.2 release checklist</a></li><li><a href="school.html" data-slug="school">Running it in a school</a></li><li><a href="security.html" data-slug="security">Security, consent and data</a></li><li><a href="verification.html" data-slug="verification">Live verification: the procedure, the record, and what it is worth</a></li></ul>
+</div></nav>
+  <main class="content">
+    <p class="crumbs"><a href="index.html">dubforge</a> / docs</p>
+<article class="md"><h1>Running it in a school</h1>
+<p>This is the deployment this project was built for: a media lab or a language
+department with a few laptops, a set of lesson videos, and no budget for per-minute
+dubbing APIs. Everything below runs on one ordinary machine.</p>
+<h2>The zero-cost, offline setup</h2>
+<pre><code class="language-bash">pip install &quot;dubforge[local,sep,mcp] @ git+https://github.com/chaudharyvivek1/dubforge.git&quot;
+pip install edge-tts
+# one-time, ~2 GB of model weights, needs a machine with 8 GB RAM
+ollama pull qwen2.5:14b-instruct
+</code></pre>
+<pre><code class="language-bash">dubforge dub lesson.mp4 --to hi \
+  --asr faster_whisper --asr-model small \
+  --translator ollama --translate-model qwen2.5:14b-instruct \
+  --tts edge_tts --voice-pool hi-IN-SwaraNeural \
+  --separator ffmpeg_center \
+  --context &quot;Class 9 biology lesson on photosynthesis&quot;
+</code></pre>
+<p>Nothing leaves the machine: recognition is local, translation is local, separation is
+local. <code>edge_tts</code> is the one network call, and it needs no key. Total cost: zero.</p>
+<p>Expect roughly real-time-to-3× real-time on a laptop CPU for a 10-minute video. Run a
+class set overnight rather than in class.</p>
+<h2>The paid setup, when quality matters</h2>
+<p>Same command with three keys and better voices — this is what to use for anything
+shown to parents or published:</p>
+<pre><code class="language-bash">export DEEPGRAM_API_KEY=…        # diarisation, best timings
+export OPENAI_API_KEY=…          # translation with the timing constraint
+export ELEVENLABS_API_KEY=…      # the voice
+
+dubforge dub lesson.mp4 --to ta \
+  --asr deepgram --translator openai --tts elevenlabs \
+  --voice-pool &lt;teacher-voice-id&gt; \
+  --style &quot;warm, unhurried teacher&quot; \
+  --context &quot;Class 9 biology lesson on photosynthesis&quot;
+</code></pre>
+<p>About ₹65 for a 10-minute lesson at list prices (see <a href="cost.html">cost.md</a>).</p>
+<h2>A term&#39;s workflow</h2>
+<ol>
+<li><strong>Consent first, always.</strong> A teacher&#39;s voice and likeness, and any student on
+camera, need written permission before a dub is published. Keep a signed sheet per
+video. See <a href="security.html#consent">security.md</a>.</li>
+<li><strong>Dub, then gate on QC.</strong> Anything with <code>qc.ok == false</code> does not go to students.</li>
+<li><strong>Proofread the bilingual SRT.</strong> Two minutes with <code>lesson.bilingual.srt</code> catches
+the terminology errors no check can.</li>
+<li><strong>Watch three minutes</strong> — first, middle, last.</li>
+<li><strong>Publish</strong> the mp4 plus the target SRT (captions matter for accessibility, and
+they are free once the dub exists).</li>
+</ol>
+<pre><code class="language-bash">dubforge dub lessons/*.mp4 --to hi     # no: one file per run
+for f in lessons/*.mp4; do dubforge dub &quot;$f&quot; --to hi --json &gt; &quot;${f%.mp4}.qc.json&quot;; done
+</code></pre>
+<p>There is a batch helper in <a href="https://github.com/chaudharyvivek1/dubforge/blob/main/examples/classroom_batch.py"><code>examples/classroom_batch.py</code></a>
+that runs a folder, keeps a CSV of every file&#39;s QC verdict, and refuses to overwrite a
+previous good output.</p>
+<h2>Storage and housekeeping</h2>
+<ul>
+<li>One 10-minute dub leaves about 150 MB of intermediates. <code>--workdir</code> onto an external
+drive, or <code>--no-keep-work</code> after a good run.</li>
+<li>Keep <code>transcript.dub.json</code> even when you delete the rest: it is what lets you
+re-voice a lesson next term without paying for recognition again
+(<code>--transcript</code>).</li>
+<li>The ASR cache is keyed by file fingerprint, so moving the source file invalidates
+it. Copy the work directory with the video if you archive.</li>
+</ul>
+<h2>Roles on a shared machine</h2>
+<p><code>dubforge</code> has no accounts and no server, which is a feature in a lab. If several
+people share a machine:</p>
+<ul>
+<li>give each person their own <code>--workdir</code>;</li>
+<li>put keys in that person&#39;s environment, never in a file in the repo;</li>
+<li><code>dubforge doctor</code> reports whether a key is set, never its value, so a screenshot of
+it is safe to paste into a ticket.</li>
+</ul>
+<h2>If you need a shared service</h2>
+<p>Run the MCP server behind your own supervisor, or wrap <code>dubforge.dub()</code> in a small
+FastAPI app — the pipeline is a library first:</p>
+<pre><code class="language-python">from dubforge import Settings, dub
+
+result = dub(&quot;lesson.mp4&quot;, Settings(target_lang=&quot;hi&quot;, tts=&quot;sarvam&quot;))
+if not result.qc[&quot;ok&quot;]:
+    raise SystemExit(f&quot;QC failed: {result.qc[&#39;failures&#39;]}&quot;)
+</code></pre>
+<p>There is no built-in HTTP API on purpose: a dubbing service that accepts uploads is a
+file-upload service with all the security questions that implies, and those answers
+are specific to your school.</p>
+<h2>A realistic first week</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Day</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td><code>dubforge demo</code>, then <code>dubforge doctor</code> on the lab machine. Confirm ffmpeg filters and that a demo mp4 plays.</td>
+</tr>
+<tr>
+<td>2</td>
+<td>One 2-minute clip, <code>edge_tts</code> free voices, read the bilingual SRT. Judge the <em>translation</em>, not the voice.</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Same clip with a real voice (Sarvam for Indic, ElevenLabs for cloning). Compare.</td>
+</tr>
+<tr>
+<td>4</td>
+<td>A whole lesson, <code>--separator demucs</code>, listen for the bed surviving.</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Batch the term&#39;s lessons overnight with <code>examples/classroom_batch.py</code>.</td>
+</tr>
+</tbody></table></div>
+</article>
+    <footer class="foot">
+      <a href="https://github.com/chaudharyvivek1/dubforge/blob/main/docs/school.md">Edit docs/school.md on GitHub</a>
+      <span>·</span>
+      <a href="https://github.com/chaudharyvivek1/dubforge/tree/main/docs">All docs in the repository</a>
+    </footer>
+  </main>
+</div>
+<script src="site/site.js" defer></script>
+</body>
+</html>

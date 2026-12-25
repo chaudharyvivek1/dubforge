@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>0.9.0 release checklist · dubforge</title>
+<meta name="description" content="Dub any video into any language — several AI providers in one pipeline that is held to the clock: one MCP server, one agent skill, swappable recognisers, translators, voices, separators and lip sync, and a QC report." />
+<link rel="stylesheet" href="site/site.css" />
+<script>try{var t=localStorage.getItem('docs-theme');document.documentElement.dataset.theme=(t==='light'||(!t&&matchMedia('(prefers-color-scheme: light)').matches))?'light':'dark';}catch(e){}</script>
+</head>
+<body data-page="release-0-9-0">
+<header class="top">
+  <a class="brand" href="index.html"><span class="dot"></span>dubforge</a>
+  <span class="tagline">Any video, any language, in a voice that keeps its place in the timeline.</span>
+  <input id="q" type="search" placeholder="Filter pages…" aria-label="Filter pages" />
+  <a class="gh" href="https://github.com/chaudharyvivek1/dubforge" target="_blank" rel="noreferrer">GitHub ↗</a>
+  <button id="theme" type="button" aria-label="Toggle light and dark theme">◐</button>
+</header>
+<div class="layout">
+  <nav class="side" id="side"><div class="group" data-group="Home">
+  <p class="group-title">Home</p>
+  <ul><li><a href="docs-index.html" data-slug="docs-index">All pages</a></li><li><a href="index.html" data-slug="index">dubforge</a></li></ul>
+</div>
+<div class="group" data-group="docs">
+  <p class="group-title">Docs</p>
+  <ul><li><a href="architecture.html" data-slug="architecture">Architecture</a></li><li><a href="assessment.html" data-slug="assessment">Assessment: architecture, features and roadmap</a></li><li><a href="calibration.html" data-slug="calibration">Speech-rate calibration</a></li><li><a href="cli.html" data-slug="cli">CLI reference</a></li><li><a href="configuration.html" data-slug="configuration">Configuration reference</a></li><li><a href="cost.html" data-slug="cost">Cost</a></li><li><a href="languages.html" data-slug="languages">Languages</a></li><li><a href="mcp-tools.html" data-slug="mcp-tools">MCP tool reference</a></li><li><a href="platforms.html" data-slug="platforms">Platforms</a></li><li><a href="providers.html" data-slug="providers">Providers</a></li><li><a href="qc-inventory.html" data-slug="qc-inventory">QC check inventory</a></li><li><a href="quality.html" data-slug="quality">Quality</a></li><li><a href="release-0-2-0.html" data-slug="release-0-2-0">0.2.0 release checklist</a></li><li><a href="release-0-2-1.html" data-slug="release-0-2-1">0.2.1 release checklist</a></li><li><a href="release-0-3-0.html" data-slug="release-0-3-0">0.3.0 release checklist</a></li><li><a href="release-0-4-0.html" data-slug="release-0-4-0">0.4.0 release checklist</a></li><li><a href="release-0-5-0.html" data-slug="release-0-5-0">0.5.0 release checklist</a></li><li><a href="release-0-6-0.html" data-slug="release-0-6-0">0.6.0 release checklist</a></li><li><a href="release-0-7-0.html" data-slug="release-0-7-0">0.7.0 release checklist</a></li><li><a href="release-0-8-0.html" data-slug="release-0-8-0">0.8.0 release checklist</a></li><li><a href="release-0-9-0.html" data-slug="release-0-9-0">0.9.0 release checklist</a></li><li><a href="release-0-9-1.html" data-slug="release-0-9-1">0.9.1 release checklist</a></li><li><a href="release-0-9-2.html" data-slug="release-0-9-2">0.9.2 release checklist</a></li><li><a href="school.html" data-slug="school">Running it in a school</a></li><li><a href="security.html" data-slug="security">Security, consent and data</a></li><li><a href="verification.html" data-slug="verification">Live verification: the procedure, the record, and what it is worth</a></li></ul>
+</div></nav>
+  <main class="content">
+    <p class="crumbs"><a href="index.html">dubforge</a> / docs</p>
+<article class="md"><h1>0.9.0 release checklist</h1>
+<p>The ledger becomes authoritative: the record decides what is verified, a row expires, and a
+claim with no evidence is reported as a contradiction.</p>
+<h2>1. The bug this milestone fixes</h2>
+<p>0.8.0 shipped the ledger and the import path, and a test that ties <code>verified</code> to <code>ok</code> rows. But
+<code>spec.verified</code> was a static field: nothing read the record. A <code>docs/verification.json</code> full of
+<code>ok</code> rows would have changed exactly nothing — <code>capabilities</code> would still say <code>verified: false</code>,
+<code>doctor</code> would still report zero, and the pipeline would still warn about every adapter.</p>
+<p>The test passed because the record was empty. That is the failure mode this release removes:
+a mechanism that only works when it is not needed.</p>
+<h2>2. What shipped</h2>
+<ul>
+<li><code>verify.state_for(kind, name, declared, local, max_age_days, now)</code> returns a <code>State</code> with
+<code>verified</code>, <code>status</code>, <code>checked_at</code>, <code>age_days</code>, <code>stale</code>, <code>source</code> and <code>contradiction</code>.</li>
+<li><code>verify.effective()</code>, <code>verify.all_states()</code>, and a <code>status()</code> that counts live rows, local
+adapters, stale rows and contradictions separately.</li>
+<li><code>capabilities</code> provider rows and <code>_feature()</code> report the effective state plus a <code>verification</code>
+object; <code>doctor</code> reports stale and contradiction counts; the pipeline&#39;s warning is now
+<code>_verification_note()</code>, silent for proven adapters.</li>
+<li><code>Spec.local</code> — an explicit marker for adapters proven by the test suite rather than by a live
+call. Set on the stub, the transcript reader, ffmpeg centre-removal and the two &quot;none&quot;
+providers.</li>
+</ul>
+<h2>3. The two rules, and why they are not the same rule</h2>
+<p><strong>Expiry.</strong> A verification is a fact with a date. Vendors change endpoints, models and prices;
+a row from another season is evidence of another system. After 180 days (<code>MAX_AGE_DAYS</code>) a row
+stops counting, is reported as <code>stale</code> with its age, and says &quot;re-run to renew&quot;.</p>
+<p><strong>Local versus network.</strong> A local adapter runs in this process or in ffmpeg, so the suite
+exercises it on every commit — its declaration is evidence, labelled <code>source: &quot;local&quot;</code>. A network
+adapter has no such proof and needs a dated row. Blending the two would let &quot;we ran it in a test&quot;
+pose as &quot;we called the vendor&quot;.</p>
+<h2>4. What the resolver found immediately</h2>
+<p><code>separator/ffmpeg_center</code> declared <code>verified=True</code> and was neither marked local nor recorded, so
+the first run of <code>verify.status()</code> reported <strong>one contradiction</strong>. The model had no way to say
+what that flag meant. It is now <code>local=True</code>, which is what it always was — and the contradiction
+count is zero, with a test that keeps it there
+(<code>test_the_real_registry_has_no_contradictions</code>).</p>
+<p>That is the argument for deriving a flag rather than setting it: the derivation found a fact the
+declaration had been hiding.</p>
+<h2>5. Compatibility</h2>
+<ul>
+<li>No public name changed. <code>Spec</code> gained <code>local</code> (default False), which only affects reporting.</li>
+<li><code>capabilities</code> provider rows gained <code>verification</code>; <code>verified</code> keeps its meaning but is now
+effective rather than declared.</li>
+<li><code>verify.status()</code> gained keys; the old ones (<code>verified</code>, <code>checked</code>, <code>record</code>, <code>note</code>) are
+unchanged in meaning.</li>
+<li>With an empty record, every surface reports what it reported before: zero verified.</li>
+</ul>
+<h2>6. Verification (actually run)</h2>
+<pre><code>ruff check src tests scripts              clean
+ruff format --check src tests scripts     clean
+python -m pytest -q                       647 tests
+python scripts/gen_reference.py --check   current
+python -m dubforge doctor                 ok — &quot;0 verified, 1 local proven by the suite&quot;
+python scripts/ci_demo_check.py           passed
+python -m dubforge capabilities           rows carry verification state
+python -m build + twine check             PASSED
+</code></pre>
+<h2>7. Honest state</h2>
+<p><code>docs/verification.json</code> still has zero rows. Every network adapter is unverified and says so
+with its reason. The difference is that the machinery now works: a dated row would flip
+<code>capabilities</code>, silence the pipeline warning, and expire on its own after 180 days.</p>
+<h2>8. Recommended next milestone</h2>
+<p>Produce the first row. With a key present: <code>dubforge verify run --yes-live</code>, commit the record,
+and watch <code>capabilities</code> change for the first time. Then <code>scripts/calibrate.py --measure</code> to put
+measured speech rates behind the estimates. The remaining engineering is small; the evidence is
+what is missing.</p>
+</article>
+    <footer class="foot">
+      <a href="https://github.com/chaudharyvivek1/dubforge/blob/main/docs/release-0.9.0.md">Edit docs/release-0.9.0.md on GitHub</a>
+      <span>·</span>
+      <a href="https://github.com/chaudharyvivek1/dubforge/tree/main/docs">All docs in the repository</a>
+    </footer>
+  </main>
+</div>
+<script src="site/site.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>0.4.0 release checklist · dubforge</title>
+<meta name="description" content="Dub any video into any language — several AI providers in one pipeline that is held to the clock: one MCP server, one agent skill, swappable recognisers, translators, voices, separators and lip sync, and a QC report." />
+<link rel="stylesheet" href="site/site.css" />
+<script>try{var t=localStorage.getItem('docs-theme');document.documentElement.dataset.theme=(t==='light'||(!t&&matchMedia('(prefers-color-scheme: light)').matches))?'light':'dark';}catch(e){}</script>
+</head>
+<body data-page="release-0-4-0">
+<header class="top">
+  <a class="brand" href="index.html"><span class="dot"></span>dubforge</a>
+  <span class="tagline">Any video, any language, in a voice that keeps its place in the timeline.</span>
+  <input id="q" type="search" placeholder="Filter pages…" aria-label="Filter pages" />
+  <a class="gh" href="https://github.com/chaudharyvivek1/dubforge" target="_blank" rel="noreferrer">GitHub ↗</a>
+  <button id="theme" type="button" aria-label="Toggle light and dark theme">◐</button>
+</header>
+<div class="layout">
+  <nav class="side" id="side"><div class="group" data-group="Home">
+  <p class="group-title">Home</p>
+  <ul><li><a href="docs-index.html" data-slug="docs-index">All pages</a></li><li><a href="index.html" data-slug="index">dubforge</a></li></ul>
+</div>
+<div class="group" data-group="docs">
+  <p class="group-title">Docs</p>
+  <ul><li><a href="architecture.html" data-slug="architecture">Architecture</a></li><li><a href="assessment.html" data-slug="assessment">Assessment: architecture, features and roadmap</a></li><li><a href="calibration.html" data-slug="calibration">Speech-rate calibration</a></li><li><a href="cli.html" data-slug="cli">CLI reference</a></li><li><a href="configuration.html" data-slug="configuration">Configuration reference</a></li><li><a href="cost.html" data-slug="cost">Cost</a></li><li><a href="languages.html" data-slug="languages">Languages</a></li><li><a href="mcp-tools.html" data-slug="mcp-tools">MCP tool reference</a></li><li><a href="platforms.html" data-slug="platforms">Platforms</a></li><li><a href="providers.html" data-slug="providers">Providers</a></li><li><a href="qc-inventory.html" data-slug="qc-inventory">QC check inventory</a></li><li><a href="quality.html" data-slug="quality">Quality</a></li><li><a href="release-0-2-0.html" data-slug="release-0-2-0">0.2.0 release checklist</a></li><li><a href="release-0-2-1.html" data-slug="release-0-2-1">0.2.1 release checklist</a></li><li><a href="release-0-3-0.html" data-slug="release-0-3-0">0.3.0 release checklist</a></li><li><a href="release-0-4-0.html" data-slug="release-0-4-0">0.4.0 release checklist</a></li><li><a href="release-0-5-0.html" data-slug="release-0-5-0">0.5.0 release checklist</a></li><li><a href="release-0-6-0.html" data-slug="release-0-6-0">0.6.0 release checklist</a></li><li><a href="release-0-7-0.html" data-slug="release-0-7-0">0.7.0 release checklist</a></li><li><a href="release-0-8-0.html" data-slug="release-0-8-0">0.8.0 release checklist</a></li><li><a href="release-0-9-0.html" data-slug="release-0-9-0">0.9.0 release checklist</a></li><li><a href="release-0-9-1.html" data-slug="release-0-9-1">0.9.1 release checklist</a></li><li><a href="release-0-9-2.html" data-slug="release-0-9-2">0.9.2 release checklist</a></li><li><a href="school.html" data-slug="school">Running it in a school</a></li><li><a href="security.html" data-slug="security">Security, consent and data</a></li><li><a href="verification.html" data-slug="verification">Live verification: the procedure, the record, and what it is worth</a></li></ul>
+</div></nav>
+  <main class="content">
+    <p class="crumbs"><a href="index.html">dubforge</a> / docs</p>
+<article class="md"><h1>0.4.0 release checklist</h1>
+<p>Incremental processing, honest job identity, and a review loop that a person can actually
+use. No public name changed; three MCP tools and two CLI commands were added.</p>
+<h2>1. Audit findings (verified before any code changed)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Finding</th>
+<th>Severity</th>
+<th>Reproduction</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td><code>source_fingerprint()</code> was <code>size:mtime_ns</code>, so different content could reuse a job</td>
+<td><strong>P0</strong></td>
+<td>two files of equal size with equal <code>utime</code> → identical fingerprint</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>retranslate</code> was missing from <code>REQUEST_FIELDS</code></td>
+<td><strong>P0</strong></td>
+<td><code>request_fingerprint(retranslate=True) == request_fingerprint(False)</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td>A supplied transcript was identified by path, not content</td>
+<td><strong>P0</strong></td>
+<td>same path, rewritten bytes → same request hash</td>
+</tr>
+<tr>
+<td>4</td>
+<td>The segment lock was taken <strong>after</strong> synthesis</td>
+<td><strong>P1</strong></td>
+<td><code>pipeline.py</code>: <code>try_stage(&quot;tts&quot;, …)</code> then <code>store.claim(...)</code> — two misses, two paid calls</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>docs/assessment.md</code> claimed features were missing that 0.2.x/0.3.0 shipped</td>
+<td>P1</td>
+<td>&quot;per-segment regeneration <strong>missing</strong>&quot;, &quot;line-length limits <strong>missing</strong>&quot;</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>ROADMAP.md</code> described 0.2.1 as current</td>
+<td>P1</td>
+<td>&quot;## Now — the honest state of 0.2.1&quot;</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Higher-level locking already prevented duplicate synthesis for <em>the same request</em></td>
+<td>—</td>
+<td><code>workspace.open_job</code> holds a per-job lock for the whole run</td>
+</tr>
+</tbody></table></div>
+<p>Finding 7 is the boundary that decides where the fix belongs: the workspace lock serialises
+<strong>the same job</strong> across processes, so the segment lock is not a duplicate of it. It is needed
+for (a) two jobs of the same source in different languages, (b) concurrent regeneration, and
+(c) two threads inside one job — and those are the cases the new tests cover.</p>
+<h2>2. Design decisions</h2>
+<ul>
+<li><strong>Content is identity.</strong> Hashing costs one read of the file per job; the memo table makes it
+once per process. Metadata identity was cheaper and wrong.</li>
+<li><strong>A lock is stale when its owner is gone, not when it is old.</strong> An age-first check lets a
+second worker rob a slow but live renderer — the same duplicate spend, disguised.</li>
+<li><strong>The raw render is cached, never the mix.</strong> Stretch is milliseconds; synthesis is money.
+Ducking follows the dialogue, so the mix is always rebuilt and the report says so.</li>
+<li><strong>The review file is data, not a command.</strong> It can change text, voice and which lines to
+re-render; it cannot reach paths, tokens or credentials, and a stale file is refused.</li>
+<li><strong>Publishing is a separate step.</strong> Mux to <code>.partial</code>, validate, <code>os.replace</code>. Overwriting is
+opt-in.</li>
+</ul>
+<h2>3. Changed files</h2>
+<p>New: <code>src/dubforge/stems.py</code>, <code>src/dubforge/review.py</code>, <code>tests/test_identity.py</code>,
+<code>tests/test_segment_concurrency.py</code>, <code>tests/test_stems.py</code>, <code>tests/test_review_workflow.py</code>,
+<code>tests/test_output_safety.py</code>, <code>docs/release-0.4.0.md</code>.
+Changed: <code>jobs.py</code>, <code>pipeline.py</code>, <code>segments.py</code>, <code>config.py</code>, <code>cli.py</code>, <code>server.py</code>,
+<code>scripts/benchmark.py</code>, generated references, README/ROADMAP/CHANGELOG/architecture/assessment,
+skill.</p>
+<h2>4. Job identity migration</h2>
+<p>Old job ids were <code>&lt;stem&gt;-&lt;pathhash&gt;-&lt;requesthash&gt;</code> where the request hash was built on
+<code>size:mtime</code>. New ids are the same shape with a content-based request hash, so <strong>existing job
+directories keep working</strong> (they are read by id) and new submissions of an old source get a new
+id. <code>Job</code> records <code>source_fingerprint</code>; legacy records without it still load (<code>review export</code>
+then refuses with &quot;no review.json yet&quot;, not a crash). Nothing is migrated or deleted.</p>
+<h2>5. Cache compatibility</h2>
+<ul>
+<li>Segment stores from 0.3.0 are read as-is (same record shape, new <code>meta</code> keys ignored).</li>
+<li>The stem cache is new; a missing entry is a miss, never an error.</li>
+<li>A workspace with no <code>cache/stems</code> separates once and writes it.</li>
+</ul>
+<h2>6. Verification (actually run)</h2>
+<pre><code>ruff check src tests scripts              clean
+ruff format --check src tests scripts     clean
+python -m pytest -q                       566 tests
+python scripts/gen_reference.py --check   current
+python -m dubforge doctor                 ok
+python scripts/ci_demo_check.py           passed
+python scripts/benchmark.py --sizes small measured
+python scripts/benchmark.py --regen --sizes small  full run vs 0/1/5/10% edits
+python -m build + twine check             PASSED
+</code></pre>
+<h2>7. Benchmark (small clip, stub providers)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>case</th>
+<th>TTS calls</th>
+<th>separations</th>
+<th>reused renders</th>
+<th>bed reused</th>
+<th>wall</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>full run</td>
+<td>3</td>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+<td>11.6 s</td>
+</tr>
+<tr>
+<td>regen, 0 edited</td>
+<td>0</td>
+<td>0</td>
+<td>3</td>
+<td>1</td>
+<td>9.3 s</td>
+</tr>
+<tr>
+<td>regen, 1 edited</td>
+<td>1</td>
+<td>0</td>
+<td>2</td>
+<td>1</td>
+<td>9.2 s</td>
+</tr>
+<tr>
+<td>regen, 3 edited</td>
+<td>3</td>
+<td>0</td>
+<td>0</td>
+<td>1</td>
+<td>7.7 s</td>
+</tr>
+</tbody></table></div>
+<p>The wall clock barely moves because the mux and mix dominate on a 9 s clip with stub
+providers; the TTS and separation counts are the numbers that scale with film length.</p>
+<h2>8. Provider verification</h2>
+<p>Unchanged: <code>docs/verification.json</code> is empty, every network adapter is <code>verified: false</code>, and
+no test or CI run makes a paid request.</p>
+<h2>9. Remaining limitations</h2>
+<ul>
+<li>Remixing is whole-track. Partial remixing (reuse the mixed bed, re-place only changed lines)
+is the next milestone and is the last big win left.</li>
+<li>Word-level alignment is provider-dependent and unverified live.</li>
+<li>Calibration has no measured samples.</li>
+<li>Hashing a very large source costs one read per job.</li>
+<li>Review voice overrides work at speaker granularity, which is what the voice stage supports.</li>
+</ul>
+<h2>10. Recommended next milestone</h2>
+<p>Partial remixing plus a review UI-free diff: keep the mixed dialogue track, splice only the
+changed regions, and re-run ducking locally.</p>
+</article>
+    <footer class="foot">
+      <a href="https://github.com/chaudharyvivek1/dubforge/blob/main/docs/release-0.4.0.md">Edit docs/release-0.4.0.md on GitHub</a>
+      <span>·</span>
+      <a href="https://github.com/chaudharyvivek1/dubforge/tree/main/docs">All docs in the repository</a>
+    </footer>
+  </main>
+</div>
+<script src="site/site.js" defer></script>
+</body>
+</html>

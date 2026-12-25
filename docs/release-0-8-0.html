@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>0.8.0 release checklist · dubforge</title>
+<meta name="description" content="Dub any video into any language — several AI providers in one pipeline that is held to the clock: one MCP server, one agent skill, swappable recognisers, translators, voices, separators and lip sync, and a QC report." />
+<link rel="stylesheet" href="site/site.css" />
+<script>try{var t=localStorage.getItem('docs-theme');document.documentElement.dataset.theme=(t==='light'||(!t&&matchMedia('(prefers-color-scheme: light)').matches))?'light':'dark';}catch(e){}</script>
+</head>
+<body data-page="release-0-8-0">
+<header class="top">
+  <a class="brand" href="index.html"><span class="dot"></span>dubforge</a>
+  <span class="tagline">Any video, any language, in a voice that keeps its place in the timeline.</span>
+  <input id="q" type="search" placeholder="Filter pages…" aria-label="Filter pages" />
+  <a class="gh" href="https://github.com/chaudharyvivek1/dubforge" target="_blank" rel="noreferrer">GitHub ↗</a>
+  <button id="theme" type="button" aria-label="Toggle light and dark theme">◐</button>
+</header>
+<div class="layout">
+  <nav class="side" id="side"><div class="group" data-group="Home">
+  <p class="group-title">Home</p>
+  <ul><li><a href="docs-index.html" data-slug="docs-index">All pages</a></li><li><a href="index.html" data-slug="index">dubforge</a></li></ul>
+</div>
+<div class="group" data-group="docs">
+  <p class="group-title">Docs</p>
+  <ul><li><a href="architecture.html" data-slug="architecture">Architecture</a></li><li><a href="assessment.html" data-slug="assessment">Assessment: architecture, features and roadmap</a></li><li><a href="calibration.html" data-slug="calibration">Speech-rate calibration</a></li><li><a href="cli.html" data-slug="cli">CLI reference</a></li><li><a href="configuration.html" data-slug="configuration">Configuration reference</a></li><li><a href="cost.html" data-slug="cost">Cost</a></li><li><a href="languages.html" data-slug="languages">Languages</a></li><li><a href="mcp-tools.html" data-slug="mcp-tools">MCP tool reference</a></li><li><a href="platforms.html" data-slug="platforms">Platforms</a></li><li><a href="providers.html" data-slug="providers">Providers</a></li><li><a href="qc-inventory.html" data-slug="qc-inventory">QC check inventory</a></li><li><a href="quality.html" data-slug="quality">Quality</a></li><li><a href="release-0-2-0.html" data-slug="release-0-2-0">0.2.0 release checklist</a></li><li><a href="release-0-2-1.html" data-slug="release-0-2-1">0.2.1 release checklist</a></li><li><a href="release-0-3-0.html" data-slug="release-0-3-0">0.3.0 release checklist</a></li><li><a href="release-0-4-0.html" data-slug="release-0-4-0">0.4.0 release checklist</a></li><li><a href="release-0-5-0.html" data-slug="release-0-5-0">0.5.0 release checklist</a></li><li><a href="release-0-6-0.html" data-slug="release-0-6-0">0.6.0 release checklist</a></li><li><a href="release-0-7-0.html" data-slug="release-0-7-0">0.7.0 release checklist</a></li><li><a href="release-0-8-0.html" data-slug="release-0-8-0">0.8.0 release checklist</a></li><li><a href="release-0-9-0.html" data-slug="release-0-9-0">0.9.0 release checklist</a></li><li><a href="release-0-9-1.html" data-slug="release-0-9-1">0.9.1 release checklist</a></li><li><a href="release-0-9-2.html" data-slug="release-0-9-2">0.9.2 release checklist</a></li><li><a href="school.html" data-slug="school">Running it in a school</a></li><li><a href="security.html" data-slug="security">Security, consent and data</a></li><li><a href="verification.html" data-slug="verification">Live verification: the procedure, the record, and what it is worth</a></li></ul>
+</div></nav>
+  <main class="content">
+    <p class="crumbs"><a href="index.html">dubforge</a> / docs</p>
+<article class="md"><h1>0.8.0 release checklist</h1>
+<p>The verification ledger: making the one blocked item executable, auditable and importable.</p>
+<h2>1. Why this milestone, and what it cannot do here</h2>
+<p>0.7.0 recommended live verification as the next milestone. It needs two things this
+environment does not have: provider API keys, and network access to the vendors. Nothing in
+this release claims otherwise — <code>docs/verification.json</code> still has zero rows.</p>
+<p>What <em>can</em> be built without a key is the machinery that makes verification a procedure rather
+than an intention: a plan that says exactly what would run and what it costs, a run that
+refuses to spend money without an explicit flag, an import path so evidence gathered elsewhere
+can be committed, and validation strict enough that a fabricated record is harder to write than
+a real one.</p>
+<h2>2. What shipped</h2>
+<ul>
+<li><code>src/dubforge/verify.py</code> — <code>plan</code>, <code>run</code>, <code>verify_one</code>, <code>import_record</code>, <code>validate</code>, <code>status</code>,
+<code>load</code>, <code>save</code>, <code>render_plan</code>. <code>scripts/verify_providers.py</code> is now a thin wrapper, so the
+behaviour a maintainer runs from a terminal and the behaviour the tests exercise are the same
+code.</li>
+<li><code>dubforge verify plan|run|import|status</code> and the MCP tool <code>dubforge_verification_status</code>
+(27 tools, read-only).</li>
+<li><code>docs/verification.md</code> — the procedure, the meaning of a green row, and the state today.</li>
+<li><code>doctor</code> reports the ledger in text and JSON.</li>
+</ul>
+<h2>3. The validation rules, and why each exists</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>rule</th>
+<th>the failure it prevents</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>schema version known</td>
+<td>an old or invented record silently influencing <code>verified</code></td>
+</tr>
+<tr>
+<td><code>stage/provider</code> must exist in the registry</td>
+<td>a typo or an invented adapter looking like evidence</td>
+</tr>
+<tr>
+<td>no duplicate adapters</td>
+<td>two rows disagreeing about one provider</td>
+</tr>
+<tr>
+<td>status from a fixed set</td>
+<td><code>&quot;yes&quot;</code>, <code>&quot;passed&quot;</code>, <code>&quot;ok!&quot;</code> and other unparseable claims</td>
+</tr>
+<tr>
+<td>ISO date on every <code>ok</code> row</td>
+<td>an undated claim, which cannot be audited or expired</td>
+</tr>
+<tr>
+<td>credential tripwire</td>
+<td>a record committed with a key in a <code>detail</code> field</td>
+</tr>
+</tbody></table></div>
+<p>The tripwire is a heuristic and says so in the code: it catches the accident (a pasted key),
+not a determined forger. The real protection is that a row must name a provider that exists and
+a date, and that a test ties <code>verified</code> to <code>ok</code> rows.</p>
+<h2>4. Correctness evidence</h2>
+<ul>
+<li><code>test_the_plan_asks_about_readiness_but_calls_nothing</code> — a spy adapter raises if <code>plan</code> ever
+calls <code>transcribe</code>, <code>translate</code>, <code>synthesize</code> or <code>voices</code>.</li>
+<li><code>test_running_without_an_opt_in_is_refused</code> — no request without <code>--yes-live</code>.</li>
+<li><code>test_a_written_record_never_contains_a_key</code> — the key is set in the environment and must not
+appear in the payload.</li>
+<li><code>test_an_ok_row_without_a_date_is_refused</code>, <code>test_a_record_that_leaks_a_credential_is_refused</code>,
+<code>test_an_unknown_adapter_is_refused</code>, <code>test_a_duplicate_row_is_refused</code>.</li>
+<li><code>test_status_counts_ok_rows_only</code> and the corrupt-record case.</li>
+</ul>
+<h2>5. Compatibility</h2>
+<ul>
+<li>No public name changed. <code>scripts/verify_providers.py</code> keeps its flags and gains <code>--yes-live</code>
+as a hard requirement (it was already required for a live run; the error is now explicit).</li>
+<li><code>docs/verification.json</code> gained an optional <code>schema</code> key; older records without it are read as
+schema 1.</li>
+<li>The MCP tool count is 27; the reference docs are regenerated.</li>
+</ul>
+<h2>6. Verification (actually run)</h2>
+<pre><code>ruff check src tests scripts              clean
+ruff format --check src tests scripts     clean
+python -m pytest -q                       629 tests
+python scripts/gen_reference.py --check   current
+python -m dubforge doctor                 ok (reports 0 verified)
+python scripts/ci_demo_check.py           passed
+python -m dubforge verify plan            table rendered, no requests
+python -m dubforge verify run --only tts  refused without --yes-live
+python -m build + twine check             PASSED
+</code></pre>
+<h2>7. Honest state</h2>
+<pre><code>$ dubforge verify status
+0 verified, 0 row(s) in the record
+</code></pre>
+<p>Every network adapter is unverified. <code>data/calibration/samples.jsonl</code> is empty. Every run
+reports sentence-level timing only.</p>
+<h2>8. Recommended next milestone</h2>
+<p>Run it. With keys in the environment: <code>dubforge verify run --yes-live</code>, commit the record, flip
+<code>verified</code> only where the record says <code>ok</code>, then <code>scripts/calibrate.py --measure</code> to replace the
+estimated speech rates with measured ones. The engineering that remains is small; the evidence
+is what is missing, and only someone with keys can produce it.</p>
+</article>
+    <footer class="foot">
+      <a href="https://github.com/chaudharyvivek1/dubforge/blob/main/docs/release-0.8.0.md">Edit docs/release-0.8.0.md on GitHub</a>
+      <span>·</span>
+      <a href="https://github.com/chaudharyvivek1/dubforge/tree/main/docs">All docs in the repository</a>
+    </footer>
+  </main>
+</div>
+<script src="site/site.js" defer></script>
+</body>
+</html>

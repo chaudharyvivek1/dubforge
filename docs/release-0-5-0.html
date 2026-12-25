@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>0.5.0 release checklist · dubforge</title>
+<meta name="description" content="Dub any video into any language — several AI providers in one pipeline that is held to the clock: one MCP server, one agent skill, swappable recognisers, translators, voices, separators and lip sync, and a QC report." />
+<link rel="stylesheet" href="site/site.css" />
+<script>try{var t=localStorage.getItem('docs-theme');document.documentElement.dataset.theme=(t==='light'||(!t&&matchMedia('(prefers-color-scheme: light)').matches))?'light':'dark';}catch(e){}</script>
+</head>
+<body data-page="release-0-5-0">
+<header class="top">
+  <a class="brand" href="index.html"><span class="dot"></span>dubforge</a>
+  <span class="tagline">Any video, any language, in a voice that keeps its place in the timeline.</span>
+  <input id="q" type="search" placeholder="Filter pages…" aria-label="Filter pages" />
+  <a class="gh" href="https://github.com/chaudharyvivek1/dubforge" target="_blank" rel="noreferrer">GitHub ↗</a>
+  <button id="theme" type="button" aria-label="Toggle light and dark theme">◐</button>
+</header>
+<div class="layout">
+  <nav class="side" id="side"><div class="group" data-group="Home">
+  <p class="group-title">Home</p>
+  <ul><li><a href="docs-index.html" data-slug="docs-index">All pages</a></li><li><a href="index.html" data-slug="index">dubforge</a></li></ul>
+</div>
+<div class="group" data-group="docs">
+  <p class="group-title">Docs</p>
+  <ul><li><a href="architecture.html" data-slug="architecture">Architecture</a></li><li><a href="assessment.html" data-slug="assessment">Assessment: architecture, features and roadmap</a></li><li><a href="calibration.html" data-slug="calibration">Speech-rate calibration</a></li><li><a href="cli.html" data-slug="cli">CLI reference</a></li><li><a href="configuration.html" data-slug="configuration">Configuration reference</a></li><li><a href="cost.html" data-slug="cost">Cost</a></li><li><a href="languages.html" data-slug="languages">Languages</a></li><li><a href="mcp-tools.html" data-slug="mcp-tools">MCP tool reference</a></li><li><a href="platforms.html" data-slug="platforms">Platforms</a></li><li><a href="providers.html" data-slug="providers">Providers</a></li><li><a href="qc-inventory.html" data-slug="qc-inventory">QC check inventory</a></li><li><a href="quality.html" data-slug="quality">Quality</a></li><li><a href="release-0-2-0.html" data-slug="release-0-2-0">0.2.0 release checklist</a></li><li><a href="release-0-2-1.html" data-slug="release-0-2-1">0.2.1 release checklist</a></li><li><a href="release-0-3-0.html" data-slug="release-0-3-0">0.3.0 release checklist</a></li><li><a href="release-0-4-0.html" data-slug="release-0-4-0">0.4.0 release checklist</a></li><li><a href="release-0-5-0.html" data-slug="release-0-5-0">0.5.0 release checklist</a></li><li><a href="release-0-6-0.html" data-slug="release-0-6-0">0.6.0 release checklist</a></li><li><a href="release-0-7-0.html" data-slug="release-0-7-0">0.7.0 release checklist</a></li><li><a href="release-0-8-0.html" data-slug="release-0-8-0">0.8.0 release checklist</a></li><li><a href="release-0-9-0.html" data-slug="release-0-9-0">0.9.0 release checklist</a></li><li><a href="release-0-9-1.html" data-slug="release-0-9-1">0.9.1 release checklist</a></li><li><a href="release-0-9-2.html" data-slug="release-0-9-2">0.9.2 release checklist</a></li><li><a href="school.html" data-slug="school">Running it in a school</a></li><li><a href="security.html" data-slug="security">Security, consent and data</a></li><li><a href="verification.html" data-slug="verification">Live verification: the procedure, the record, and what it is worth</a></li></ul>
+</div></nav>
+  <main class="content">
+    <p class="crumbs"><a href="index.html">dubforge</a> / docs</p>
+<article class="md"><h1>0.5.0 release checklist</h1>
+<p>Partial remixing: a regeneration splices the changed lines into the previous dialogue track
+instead of rebuilding it. Patch-level behaviour change, minor-version bump because the reuse
+contract is now public (it is reported in <code>review.json</code> and in <code>capabilities</code>).</p>
+<h2>1. Why this milestone</h2>
+<p>0.4.0 reused renders and the separated bed, then rebuilt the dialogue track from scratch: one
+<code>adelay</code>/<code>amix</code> chain per clip, in passes of 48. A 300-line film therefore paid for the whole
+track on every regeneration, whatever the number of edits.</p>
+<h2>2. What shipped</h2>
+<ul>
+<li><code>dialogue.py</code>: the assembled track plus a per-line manifest (start, rendered duration,
+speed, clip SHA-256) and a SHA-256 of the track.</li>
+<li>Reuse ladder, in order: <strong>reused</strong> (no line changed) → <strong>spliced</strong> (some changed, none
+overlapping) → <strong>assembled</strong> (everything else).</li>
+<li>The splice mutes each changed line&#39;s own extent and mixes the new render in at the same
+start, in one pass: <code>volume=enable=&#39;between(t,S,E)&#39;:volume=0</code> per line plus one <code>amix</code>.</li>
+<li>A changed line that overlaps another refuses the splice — zeroing a shared range would
+delete the other speaker.</li>
+<li><code>review.json</code> reports <code>work.dialogue_mode</code> and <code>work.spliced_lines</code>, and
+<code>work.rebuilt_stages</code> no longer lists the dialogue track when it was not rebuilt.</li>
+</ul>
+<h2>3. Correctness argument (and its test)</h2>
+<p>The spliced track must equal a from-scratch rebuild. <code>test_a_splice_equals_a_full_rebuild</code>
+assembles three clips, replaces the middle one, splices, then assembles the same three clips
+from scratch and compares the two files sample by sample: the mean absolute difference must
+stay under 1% of full scale. <code>test_only_the_changed_range_is_touched</code> checks the neighbouring
+lines survive in the regions they occupy.</p>
+<h2>4. Compatibility</h2>
+<ul>
+<li>No public name changed. One setting (<code>dialogue_cache</code>, default true).</li>
+<li>A workspace with no <code>dialogue.json</code> assembles as before; a corrupt or truncated track is a
+miss, not an error.</li>
+<li><code>DubResult</code> gained <code>dialogue_mode</code> and <code>spliced_lines</code>; <code>review.json</code> gained the matching
+<code>work</code> keys.</li>
+</ul>
+<h2>5. Verification (actually run)</h2>
+<pre><code>ruff check src tests scripts              clean
+ruff format --check src tests scripts     clean
+python -m pytest -q                       579 tests
+python scripts/gen_reference.py --check   current
+python -m dubforge doctor                 ok
+python scripts/ci_demo_check.py           passed
+python scripts/benchmark.py --sizes small measured
+python scripts/benchmark.py --regen       full run vs 0/1/5/10% edits, with the dialogue mode
+python -m build + twine check             PASSED
+</code></pre>
+<h2>6. Benchmark (small clip, stub providers)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>case</th>
+<th>TTS</th>
+<th>separations</th>
+<th>reused renders</th>
+<th>bed</th>
+<th>dialogue track</th>
+<th>wall</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>full run</td>
+<td>3</td>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+<td>assembled</td>
+<td>6.3 s</td>
+</tr>
+<tr>
+<td>regen, 0 edited</td>
+<td>0</td>
+<td>0</td>
+<td>3</td>
+<td>1</td>
+<td>reused</td>
+<td>4.6 s</td>
+</tr>
+<tr>
+<td>regen, 1 edited</td>
+<td>1</td>
+<td>0</td>
+<td>2</td>
+<td>1</td>
+<td>spliced</td>
+<td>5.1 s</td>
+</tr>
+<tr>
+<td>regen, 3 edited</td>
+<td>3</td>
+<td>0</td>
+<td>0</td>
+<td>1</td>
+<td>assembled</td>
+<td>5.1 s</td>
+</tr>
+</tbody></table></div>
+<p>With three lines, &quot;all edited&quot; leaves nothing to reuse, so the ladder correctly falls back to
+assembly. The saving shows up on long films, where the track is many passes and the edits are
+few.</p>
+<h2>7. Remaining limitations</h2>
+<ul>
+<li>Overlapping dialogue always costs a full assembly.</li>
+<li>Normalisation, ducking, mix and mux still run on every regeneration.</li>
+<li>Word-level alignment remains provider-dependent and unverified live.</li>
+<li>Calibration has no measured samples.</li>
+</ul>
+<h2>8. Recommended next milestone</h2>
+<p>Cache the mix stage for the untouched head and tail of the film (the ducking envelope is
+recomputable from the dialogue), and add a per-stage timing report to <code>review.json</code> so a user
+can see where a regeneration spends its time.</p>
+</article>
+    <footer class="foot">
+      <a href="https://github.com/chaudharyvivek1/dubforge/blob/main/docs/release-0.5.0.md">Edit docs/release-0.5.0.md on GitHub</a>
+      <span>·</span>
+      <a href="https://github.com/chaudharyvivek1/dubforge/tree/main/docs">All docs in the repository</a>
+    </footer>
+  </main>
+</div>
+<script src="site/site.js" defer></script>
+</body>
+</html>

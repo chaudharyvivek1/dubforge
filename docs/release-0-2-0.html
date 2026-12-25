@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>0.2.0 release checklist · dubforge</title>
+<meta name="description" content="Dub any video into any language — several AI providers in one pipeline that is held to the clock: one MCP server, one agent skill, swappable recognisers, translators, voices, separators and lip sync, and a QC report." />
+<link rel="stylesheet" href="site/site.css" />
+<script>try{var t=localStorage.getItem('docs-theme');document.documentElement.dataset.theme=(t==='light'||(!t&&matchMedia('(prefers-color-scheme: light)').matches))?'light':'dark';}catch(e){}</script>
+</head>
+<body data-page="release-0-2-0">
+<header class="top">
+  <a class="brand" href="index.html"><span class="dot"></span>dubforge</a>
+  <span class="tagline">Any video, any language, in a voice that keeps its place in the timeline.</span>
+  <input id="q" type="search" placeholder="Filter pages…" aria-label="Filter pages" />
+  <a class="gh" href="https://github.com/chaudharyvivek1/dubforge" target="_blank" rel="noreferrer">GitHub ↗</a>
+  <button id="theme" type="button" aria-label="Toggle light and dark theme">◐</button>
+</header>
+<div class="layout">
+  <nav class="side" id="side"><div class="group" data-group="Home">
+  <p class="group-title">Home</p>
+  <ul><li><a href="docs-index.html" data-slug="docs-index">All pages</a></li><li><a href="index.html" data-slug="index">dubforge</a></li></ul>
+</div>
+<div class="group" data-group="docs">
+  <p class="group-title">Docs</p>
+  <ul><li><a href="architecture.html" data-slug="architecture">Architecture</a></li><li><a href="assessment.html" data-slug="assessment">Assessment: architecture, features and roadmap</a></li><li><a href="calibration.html" data-slug="calibration">Speech-rate calibration</a></li><li><a href="cli.html" data-slug="cli">CLI reference</a></li><li><a href="configuration.html" data-slug="configuration">Configuration reference</a></li><li><a href="cost.html" data-slug="cost">Cost</a></li><li><a href="languages.html" data-slug="languages">Languages</a></li><li><a href="mcp-tools.html" data-slug="mcp-tools">MCP tool reference</a></li><li><a href="platforms.html" data-slug="platforms">Platforms</a></li><li><a href="providers.html" data-slug="providers">Providers</a></li><li><a href="qc-inventory.html" data-slug="qc-inventory">QC check inventory</a></li><li><a href="quality.html" data-slug="quality">Quality</a></li><li><a href="release-0-2-0.html" data-slug="release-0-2-0">0.2.0 release checklist</a></li><li><a href="release-0-2-1.html" data-slug="release-0-2-1">0.2.1 release checklist</a></li><li><a href="release-0-3-0.html" data-slug="release-0-3-0">0.3.0 release checklist</a></li><li><a href="release-0-4-0.html" data-slug="release-0-4-0">0.4.0 release checklist</a></li><li><a href="release-0-5-0.html" data-slug="release-0-5-0">0.5.0 release checklist</a></li><li><a href="release-0-6-0.html" data-slug="release-0-6-0">0.6.0 release checklist</a></li><li><a href="release-0-7-0.html" data-slug="release-0-7-0">0.7.0 release checklist</a></li><li><a href="release-0-8-0.html" data-slug="release-0-8-0">0.8.0 release checklist</a></li><li><a href="release-0-9-0.html" data-slug="release-0-9-0">0.9.0 release checklist</a></li><li><a href="release-0-9-1.html" data-slug="release-0-9-1">0.9.1 release checklist</a></li><li><a href="release-0-9-2.html" data-slug="release-0-9-2">0.9.2 release checklist</a></li><li><a href="school.html" data-slug="school">Running it in a school</a></li><li><a href="security.html" data-slug="security">Security, consent and data</a></li><li><a href="verification.html" data-slug="verification">Live verification: the procedure, the record, and what it is worth</a></li></ul>
+</div></nav>
+  <main class="content">
+    <p class="crumbs"><a href="index.html">dubforge</a> / docs</p>
+<article class="md"><h1>0.2.0 release checklist</h1>
+<p>What is done, what was verified and how, and what a releaser still has to do by hand.
+Nothing here is aspirational: each line is either ticked with evidence or explicitly open.</p>
+<h2>1. Scope</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Job engine (<code>jobs.py</code>): documents, lifecycle, recovery, runner</td>
+<td><strong>done</strong></td>
+</tr>
+<tr>
+<td>Background execution, progress, cooperative cancellation</td>
+<td><strong>done</strong></td>
+</tr>
+<tr>
+<td>MCP tools: 10 → 21 (job control + intelligence)</td>
+<td><strong>done</strong></td>
+</tr>
+<tr>
+<td>Capabilities, config validation, cost estimation</td>
+<td><strong>done</strong></td>
+</tr>
+<tr>
+<td>Resource and cost limits</td>
+<td><strong>done</strong></td>
+</tr>
+<tr>
+<td>Provider health, failure classification, <code>Retry-After</code>, opt-in fallback, <code>providers_used</code></td>
+<td><strong>done</strong></td>
+</tr>
+<tr>
+<td>Batch processing with failure isolation and resume</td>
+<td><strong>done</strong></td>
+</tr>
+<tr>
+<td>CLI: <code>jobs</code>, <code>capabilities</code>, <code>validate-config</code>, <code>batch</code></td>
+<td><strong>done</strong></td>
+</tr>
+<tr>
+<td>Segment-level regeneration, target alignment, subtitle readability</td>
+<td><strong>designed, not implemented</strong> (see <code>assessment.md</code>)</td>
+</tr>
+<tr>
+<td>Multi-track audio export</td>
+<td><strong>not started</strong> (needs output probing)</td>
+</tr>
+<tr>
+<td>URL ingestion</td>
+<td><strong>not started, deliberately</strong> (SSRF work first)</td>
+</tr>
+<tr>
+<td>REST API / dashboard / distributed workers</td>
+<td><strong>not started, deliberately</strong></td>
+</tr>
+</tbody></table></div>
+<h2>2. Backward compatibility</h2>
+<ul>
+<li>All ten original MCP tool names and their schemas are unchanged.</li>
+<li>Every existing CLI command and flag still works; new ones are additive.</li>
+<li><code>pipeline.dub()</code> gained two keyword arguments (<code>cancel</code>, <code>progress</code>) with defaults, so
+existing calls are unaffected.</li>
+<li><code>registry.resolve()</code> keeps its behaviour; <code>resolve_chain()</code> is new beside it.</li>
+<li><code>Settings</code> gained seven fields plus <code>fallback</code>; all have defaults and validation.</li>
+<li>Job documents live in a new <code>registry/</code> directory — no existing file was reshaped.</li>
+</ul>
+<h2>3. Verification</h2>
+<p>Run and recorded on Linux (3.10, 3.11, 3.12), macOS 3.12 and Windows 3.12 in CI:</p>
+<ul>
+<li><input checked="" disabled="" type="checkbox"> <code>ruff check src tests scripts</code></li>
+<li><input checked="" disabled="" type="checkbox"> <code>ruff format --check src tests scripts</code></li>
+<li><input checked="" disabled="" type="checkbox"> <code>python -m pytest -q</code> — 316 tests</li>
+<li><input checked="" disabled="" type="checkbox"> <code>python -m pytest -q tests/test_concurrency.py tests/test_workspace.py tests/test_server.py</code> (run separately)</li>
+<li><input checked="" disabled="" type="checkbox"> <code>python -m dubforge doctor</code></li>
+<li><input checked="" disabled="" type="checkbox"> <code>python scripts/ci_demo_check.py</code> — the offline demo, with its expected QC failure</li>
+<li><input checked="" disabled="" type="checkbox"> MCP startup, all 21 tools registered, structured error for a bad path</li>
+<li><input checked="" disabled="" type="checkbox"> Windows workspace check: locking, isolation, stale-lock reclaim, cleanup</li>
+<li><input checked="" disabled="" type="checkbox"> <code>python -m build</code> + <code>twine check</code> (wheel and sdist)</li>
+</ul>
+<p>Not verifiable without keys, and therefore <strong>not claimed</strong>:</p>
+<ul>
+<li><input disabled="" type="checkbox"> any network adapter against a live API (<code>verified: false</code> everywhere)</li>
+<li><input disabled="" type="checkbox"> live health probes against real credentials</li>
+<li><input disabled="" type="checkbox"> real provider cost figures (list prices only, with sources)</li>
+</ul>
+<h2>4. Manual steps for a human releaser</h2>
+<ol>
+<li><strong>PyPI</strong> — add the trusted publisher for <code>release.yml</code> / environment <code>pypi</code>, then push a
+<code>v0.2.0</code> tag. Until that exists, <code>pip install dubforge</code> does not resolve and the git
+install line in the README is the install path.</li>
+<li><strong>Repository metadata</strong> — description, topics and social preview are in
+<code>.github/REPO_SETUP.md</code>; the GitHub App used by this account cannot set them.</li>
+<li><strong>Tag and release notes</strong> — <code>git tag -a v0.2.0 -m &quot;job engine, 21 MCP tools, limits&quot;</code>,
+then paste the <code>CHANGELOG.md</code> section as the release body.</li>
+<li><strong>Smoke test from a clean machine</strong> — <code>pip install &quot;dubforge[mcp] @ git+https://…@v0.2.0&quot;</code>,
+then <code>dubforge demo</code> and <code>dubforge capabilities</code>.</li>
+</ol>
+<h2>5. Known limitations shipping in 0.2.0</h2>
+<ul>
+<li>Cancellation is cooperative; in-flight provider calls and ffmpeg runs are not killed.</li>
+<li>Network adapters remain <code>verified: false</code>.</li>
+<li><code>dubforge_analyze_video</code> was not added: <code>probe_media</code> + <code>plan_dub</code> already cover it.</li>
+<li>Job recovery depends on pid liveness (POSIX) or heartbeat age (Windows, where probing a
+pid is unsafe). A shared work directory across machines therefore relies on heartbeats.</li>
+<li>The batch interface is CLI/library only — no MCP batch tool, because <code>submit_job</code> in a
+loop is the same thing with better visibility.</li>
+</ul>
+<h2>6. Rollback</h2>
+<p><code>0.2.0</code> adds directories (<code>registry/</code>, <code>out/</code>) and settings; it does not migrate or delete
+anything. Reverting to <code>0.1.2</code> leaves those directories in place and ignored. Jobs created
+by 0.2.0 are simply not visible to 0.1.2&#39;s CLI, which has no job commands.</p>
+</article>
+    <footer class="foot">
+      <a href="https://github.com/chaudharyvivek1/dubforge/blob/main/docs/release-0.2.0.md">Edit docs/release-0.2.0.md on GitHub</a>
+      <span>·</span>
+      <a href="https://github.com/chaudharyvivek1/dubforge/tree/main/docs">All docs in the repository</a>
+    </footer>
+  </main>
+</div>
+<script src="site/site.js" defer></script>
+</body>
+</html>
